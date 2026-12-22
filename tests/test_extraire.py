@@ -1,0 +1,48 @@
+from datetime import date
+
+import pytest
+from reportlab.pdfgen import canvas
+
+from ingestion import extraire as ox
+from tests.repliques import CAS, MMM, creer, tableau
+
+
+@pytest.mark.parametrize("nom", CAS)
+def test_chaque_prix_est_au_bon_endroit(nom, tmp_path):
+    f = tmp_path / "b.pdf"
+    attendu = creer(f, *CAS[nom])
+    _, _, lignes, erreurs, _ = ox.extraire(f.read_bytes())
+    assert erreurs == []
+    assert sorted((l["produit"], l["region"], l["type_prix"], l["prix"], l["page"])
+                  for l in lignes) == attendu
+
+
+def test_villes_categories_sections(tmp_path):
+    f = tmp_path / "b.pdf"
+    creer(f, *CAS["dec2026"])
+    lignes = ox.extraire(f.read_bytes())[2]
+    assert {("DISTRICT D'ABIDJAN", "Abidjan"), ("SAN-PEDRO", "San-Pedro"),
+            ("GBÊKÊ", "Bouaké")} <= {(l["region"], l["ville"]) for l in lignes}
+    assert {(l["section"], l["categorie"]) for l in lignes} == {
+        ("vegetale", "CEREALES"), ("vegetale", "FECULENTS"), ("vegetale", "LEGUMES"),
+        ("vegetale", "OLEAGINEUX"), ("animale", "PRODUITS ANIMAUX")}
+
+
+@pytest.mark.parametrize("texte, debut, fin", [
+    ("DU 07 AU 13 DÉCEMBRE 2026", date(2026, 12, 7), date(2026, 12, 13)),
+    ("DU 27 AVRIL AU 03 MAI 2026", date(2026, 4, 27), date(2026, 5, 3)),
+    ("DU 29 DECEMBRE AU 04 JANVIER 2026", date(2025, 12, 29), date(2026, 1, 4)),
+    ("DU 29 DECEMBRE 2025 AU 04 JANVIER 2026", date(2025, 12, 29), date(2026, 1, 4)),
+])
+def test_semaine(texte, debut, fin):
+    assert ox.lire_semaine(texte) == (debut, fin)
+
+
+def test_valeur_illisible_signalee(tmp_path):
+    f = tmp_path / "b.pdf"
+    c = canvas.Canvas(str(f), pagesize=(842, 595))
+    c.drawString(100, 570, "DU 07 AU 13 DECEMBRE 2026")
+    tableau(c, 45, ["GÔH (Gagnoa)"], MMM, [("Mil", ["5OO", 500, 500])])
+    c.save()
+    erreurs = ox.extraire(f.read_bytes())[3]
+    assert any("5OO" in e for e in erreurs) and any("incomplet" in e for e in erreurs)

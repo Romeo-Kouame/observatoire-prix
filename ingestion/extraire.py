@@ -1,0 +1,158 @@
+"""Lit un bulletin PDF de l'OCPV.
+
+Chaque nombre est rattaché à sa colonne par sa POSITION dans la page, jamais par
+son rang dans la ligne : une case vide ne décale donc rien.
+"""
+import io
+import re
+import unicodedata
+from collections import defaultdict
+from datetime import date
+
+import pdfplumber
+
+CHAMPS = ["section", "categorie", "produit", "region", "ville", "type_prix", "prix", "page"]
+MOIS = {m: i for i, m in enumerate(
+    "JANVIER FEVRIER MARS AVRIL MAI JUIN JUILLET AOUT SEPTEMBRE OCTOBRE "
+    "NOVEMBRE DECEMBRE".split(), 1)}
+TYPES = {"MINI": "min", "MAXI": "max", "MOY": "moyen", "GROS": "gros", "DET": "detail"}
+GRILLE = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
+SECTION = r"PRODUITS\s+VIVRIERS\s+D.ORIGINE\s+(VEGETALE|ANIMALE|HALIEUTIQUE)"
+
+
+def sans_accent(s):
+    s = unicodedata.normalize("NFD", s)
+    return "".join(c for c in s if unicodedata.category(c) != "Mn").upper()
+
+
+def propre(s):
+    s = (s or "").replace("’", "'")
+    s = re.sub(r"\s*-\s*\n\s*|\s+-\s+", "-", s)  # "San-\nPedro" -> "San-Pedro"
+    return " ".join(s.split())
+
+
+def lire_semaine(texte):
+    """'DU 29 DECEMBRE AU 04 JANVIER 2026' -> (2025-12-29, 2026-01-04)"""
+    t = " ".join(sans_accent(texte).split())
+    m = re.search(r"\bDU (\d{1,2})(?:ER)?(?: ([A-Z]+))?(?: (\d{4}))? "
+                  r"AU (\d{1,2}) ([A-Z]+) (\d{4})", t)
+    if not m:
+        raise ValueError("semaine introuvable dans le document")
+    j1, m1, a1, j2, m2, a2 = m.groups()
+    fin = date(int(a2), MOIS[m2], int(j2))
+    mois1 = MOIS[m1] if m1 else fin.month
+    annee1 = int(a1) if a1 else fin.year - (mois1 > fin.month)
+    return date(annee1, mois1, int(j1)), fin
+
+
+def lire_region(texte):
+    t = propre(texte)
+    m = re.match(r"(.+?)\s*\((.+)\)$", t)
+    if m:
+        return m.group(1), m.group(2)
+    return t, re.sub(r"^DISTRICT (DE |D')", "", t).capitalize()
+
+
+def lire_type(texte):
+    mots = sans_accent(propre(texte)).split()
+    return TYPES.get(mots[1]) if len(mots) == 2 and mots[0] == "PRIX" else None
+
+
+def lire_tableau(table):
+    """Rend (lignes, anomalies) ; lignes = (categorie, produit, region, ville, type, prix)."""
+    # Chaque cellule : (texte, x0, x1)
+    grille = [[(txt, c[0], c[2]) for txt, c in zip(textes, rang.cells) if c]
+              for textes, rang in zip(table.extract(), table.rows)]
+    i_types = next((i for i, r in enumerate(grille) if any(lire_type(c[0]) for c in r)), None)
+    if not i_types:
+        return None, []  # cadre décoratif, pas un tableau de prix
+
+    regions = [c for r in grille[:i_types] for c in r
+               if propre(c[0]) and "SPECULATION" not in sans_accent(c[0])]
+    colonnes, anomalies = [], []
+    for txt, x0, x1 in grille[i_types]:
+        if not lire_type(txt):
+            continue
+        centre = (x0 + x1) / 2
+        dessus = [r for r in regions if r[1] <= centre <= r[2]]
+        if len(dessus) != 1:
+            anomalies.append(f"colonne sans région unique (x={centre:.0f})")
+            continue
+        colonnes.append((x0, x1, lire_region(dessus[0][0]), lire_type(txt)))
+    if not colonnes:
+        return None, anomalies
+
+    debut = min(c[0] for c in colonnes)
+    lignes, categorie = [], ""
+    for rang in grille[i_types + 1:]:
+        nom = propre(" ".join(t or "" for t, _, x1 in rang if x1 <= debut + 2))
+        valeurs = [(propre(t), (x0 + x1) / 2) for t, x0, x1 in rang if x1 > debut + 2 and propre(t)]
+        # Titre de catégorie : tout en capitales et sans aucune valeur
+        if not valeurs:
+            if nom and nom == nom.upper():
+                categorie = nom
+            continue
+        if not nom:
+            anomalies.append(f"valeurs sans produit : {[v for v, _ in valeurs]}")
+        for txt, centre in valeurs:
+            col = [c for c in colonnes if c[0] <= centre <= c[1]]
+            brut = txt.replace(" ", "")
+            if len(col) != 1 or not brut.isdigit():
+                anomalies.append(f"{nom} : valeur illisible ou hors colonne {txt!r}")
+                continue
+            region, ville = col[0][2]
+            lignes.append((categorie, nom, region, ville, col[0][3], int(brut)))
+    return lignes, anomalies
+
+
+def extraire(contenu):
+    """bytes du PDF -> (semaine_debut, semaine_fin, lignes, erreurs, avertissements)"""
+    lignes, erreurs, section = [], [], ""
+    with pdfplumber.open(io.BytesIO(contenu)) as pdf:
+        # Le gras de l'OCPV peut être simulé en imprimant deux fois le même texte
+        pages = [p.dedupe_chars() for p in pdf.pages]
+        debut, fin = lire_semaine("\n".join(p.extract_text() or "" for p in pages))
+        for page in pages:
+            titres = [(m["top"], m["groups"][0]) for m in page.search(SECTION)]
+            for table in page.find_tables(GRILLE):
+                for haut, nom in titres:
+                    if haut < table.bbox[1]:
+                        section = nom.lower()
+                trouve, anomalies = lire_tableau(table)
+                erreurs += [f"p{page.page_number} {a}" for a in anomalies]
+                if trouve is None:
+                    continue
+                # Contrôle indépendant : aucun nombre imprimé ne doit être perdu
+                mots = page.crop(table.bbox, strict=False).extract_words()
+                imprimes = sorted(int(m["text"]) for m in mots if m["text"].isdigit())
+                if imprimes != sorted(l[5] for l in trouve):
+                    erreurs.append(f"p{page.page_number} : {len(imprimes)} nombres imprimés, "
+                                   f"{len(trouve)} extraits")
+                for cat, prod, reg, ville, typ, prix in trouve:
+                    lignes.append(dict(zip(CHAMPS, (
+                        section, cat, prod, reg, ville, typ, prix, page.page_number))))
+    if not lignes:
+        erreurs.append("aucun prix extrait (PDF scanné ou nouveau format ?)")
+    if (fin - debut).days != 6:
+        erreurs.append(f"période inattendue : {debut} au {fin}")
+    e, avertissements = controler(lignes)
+    return debut, fin, lignes, erreurs + e, avertissements
+
+
+def controler(lignes):
+    """Cohérence interne d'un bulletin. Les prix aberrants, eux, sont marqués dans dbt."""
+    erreurs, avert, groupes = [], [], defaultdict(dict)
+    for l in lignes:
+        g = groupes[l["produit"], l["region"]]
+        if l["type_prix"] in g:
+            erreurs.append(f"doublon : {l['produit']} / {l['region']} / {l['type_prix']}")
+        g[l["type_prix"]] = l["prix"]
+    for (prod, reg), g in groupes.items():
+        if "min" in g or "max" in g or "moyen" in g:
+            if len(g) != 3:
+                erreurs.append(f"{prod} / {reg} : triplet incomplet {g}")
+            elif not g["min"] <= g["moyen"] <= g["max"]:
+                avert.append(f"{prod} / {reg} : ordre min/moyen/max incohérent {g}")
+        elif g.get("gros", 0) > g.get("detail", float("inf")):
+            avert.append(f"{prod} / {reg} : gros plus cher que détail {g}")
+    return erreurs, avert

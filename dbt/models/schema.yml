@@ -1,0 +1,67 @@
+version: 2
+
+sources:
+  - name: brut
+    schema: brut
+    tables: [{name: bulletins}, {name: prix}]
+
+models:
+  - name: stg_bulletins
+    columns:
+      - {name: semaine_debut, data_tests: [unique, not_null]}
+  - name: dim_produit
+    columns:
+      - {name: produit_id, data_tests: [unique, not_null]}
+      - {name: produit, data_tests: [unique]}
+  - name: dim_region
+    columns:
+      - {name: region_id, data_tests: [unique, not_null]}
+      - {name: region, data_tests: [unique]}
+  - name: dim_semaine
+    columns:
+      - {name: semaine_debut, data_tests: [unique, not_null]}
+  - name: fct_prix
+    description: Prix par semaine, produit et région, en FCFA par kg.
+    columns:
+      - name: semaine_debut
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_semaine'), field: semaine_debut}}
+      - name: produit_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_produit'), field: produit_id}}
+      - name: region_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_region'), field: region_id}}
+      - name: prix_moyen
+        description: >
+          Tel que publié par l'OCPV. Semble être le milieu entre min et max, arrondi,
+          et non une vraie moyenne des relevés.
+
+unit_tests:
+  - name: variation_et_alerte
+    description: >
+      La variation exige le même type de prix 28 jours plus tôt, et un prix suspect
+      ne déclenche jamais d'alerte.
+    model: indicateurs_hebdo
+    given:
+      - input: ref('fct_prix')
+        rows:
+          - {semaine_debut: 2026-11-09, produit_id: riz, region_id: a, type_suivi: moyen, prix_suivi: 400, suspect: false}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: a, type_suivi: moyen, prix_suivi: 500, suspect: false}
+          - {semaine_debut: 2026-11-09, produit_id: riz, region_id: b, type_suivi: detail, prix_suivi: 100, suspect: false}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: b, type_suivi: moyen, prix_suivi: 400, suspect: false}
+          - {semaine_debut: 2026-11-09, produit_id: riz, region_id: c, type_suivi: moyen, prix_suivi: 500, suspect: false}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: c, type_suivi: moyen, prix_suivi: 5000, suspect: true}
+          - {semaine_debut: 2026-11-16, produit_id: riz, region_id: d, type_suivi: moyen, prix_suivi: 100, suspect: false}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: d, type_suivi: moyen, prix_suivi: 600, suspect: false}
+    expect:
+      rows:
+        - {semaine_debut: 2026-11-09, region_id: a, variation_4_semaines_pct: null, mediane_autres_regions: 500, alerte: false}
+        - {semaine_debut: 2026-11-09, region_id: b, variation_4_semaines_pct: null, mediane_autres_regions: null, alerte: false}
+        - {semaine_debut: 2026-11-09, region_id: c, variation_4_semaines_pct: null, mediane_autres_regions: 400, alerte: false}
+        - {semaine_debut: 2026-11-16, region_id: d, variation_4_semaines_pct: null, mediane_autres_regions: null, alerte: false}
+        - {semaine_debut: 2026-12-07, region_id: a, variation_4_semaines_pct: 25.0, mediane_autres_regions: 600, alerte: true}
+        - {semaine_debut: 2026-12-07, region_id: b, variation_4_semaines_pct: null, mediane_autres_regions: 600, alerte: false}
+        - {semaine_debut: 2026-12-07, region_id: c, variation_4_semaines_pct: 900.0, mediane_autres_regions: 500, alerte: false}
+        - {semaine_debut: 2026-12-07, region_id: d, variation_4_semaines_pct: null, mediane_autres_regions: 500, alerte: false}

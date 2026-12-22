@@ -1,0 +1,13 @@
+observatoire:
+  target: defaut
+  outputs:
+    defaut:
+      type: postgres
+      host: "{{ env_var('PGHOST', 'localhost') }}"
+      port: "{{ env_var('PGPORT', '5433') | int }}"
+      user: "{{ env_var('PGUSER', 'obs') }}"
+      password: "{{ env_var('PGPASSWORD', 'obs') }}"
+      dbname: "{{ env_var('PGDATABASE', 'obs') }}"
+      sslmode: "{{ env_var('PGSSLMODE', 'prefer') }}"
+      schema: analytique
+      threads: 4

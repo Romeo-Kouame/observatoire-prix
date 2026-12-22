@@ -1,0 +1,21 @@
+name: tests
+on: [push, pull_request]
+permissions: {contents: read}
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env: {POSTGRES_USER: obs, POSTGRES_PASSWORD: obs, POSTGRES_DB: obs}
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U obs" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+      - run: python -m tests.repliques demo_pdf
+      - run: python -m ingestion importer demo_pdf
+      - run: dbt build --project-dir dbt --profiles-dir dbt
