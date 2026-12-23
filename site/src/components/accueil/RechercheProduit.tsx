@@ -57,7 +57,9 @@ export function RechercheProduit({ produits }: { produits: ProduitRecherche[] })
       setMessage(`${suggestions.length} produits correspondent : choisissez-en un.`);
       return;
     }
-    setMessage(`Aucun produit suivi ne correspond à « ${texte.trim()} ».`);
+    // Rien ne correspond : la liste complète, filtrée sur le même mot, propose d'autres pistes.
+    setOuvert(false);
+    router.push(`/produits?q=${encodeURIComponent(texte.trim())}`);
   }
 
   function clavier(e: KeyboardEvent<HTMLInputElement>) {

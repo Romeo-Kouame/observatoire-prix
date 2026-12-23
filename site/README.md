@@ -21,9 +21,12 @@ dernière version reste servie jusqu'à 30 jours. Les semaines passées (`/semai
 construites à leur première visite, puis gardées.
 
 - `src/app/` : les pages (une adresse = un dossier).
-- `src/components/` : en-tête, pied de page, bouton de thème ; `accueil/` pour « Quoi de neuf ».
+- `src/components/` : en-tête, pied de page, bouton de thème, fil d'Ariane ; `accueil/` pour
+  « Quoi de neuf », `produit/` pour la courbe, les barres par région et la liste des produits.
 - `src/lib/api.ts` : lecture de l'API, avec le cache.
 - `src/lib/accueil.ts` : données d'une semaine (hausses, baisses, régions).
+- `src/lib/produit.ts` : données d'un produit, mises sous forme compacte pour être intégrées à la
+  page ; leurs types, utilisables dans le navigateur, sont dans `donnees-produit.ts`.
 - `src/lib/semaines.ts`, `format.ts`, `graphique.ts` : calendrier, typographie des chiffres,
   échelles et essaim de points. Des fonctions pures, testables seules.
 - `src/lib/site.ts` : adresses communes (API, portail de l'OCPV, dépôt).

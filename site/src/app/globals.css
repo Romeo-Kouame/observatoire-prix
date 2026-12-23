@@ -20,6 +20,9 @@
   --color-neutre: var(--neutre);
   --color-hausse-texte: var(--hausse-texte);
   --color-baisse-texte: var(--baisse-texte);
+  --color-region-1: var(--region-1);
+  --color-region-2: var(--region-2);
+  --color-region-3: var(--region-3);
   --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-titre: var(--font-bricolage), var(--font-inter), system-ui, sans-serif;
   --ease-sortie: cubic-bezier(0.16, 1, 0.3, 1);
@@ -41,6 +44,11 @@
   --neutre: #938d80;
   --hausse-texte: #b42a21;
   --baisse-texte: #1f5fb8;
+  /* Régions comparées sur une courbe : ni rouge ni bleu, déjà pris par hausse et baisse.
+     Contrôle daltonisme (validate_palette.js, toutes paires) : ΔE 10,5 en clair, 10,0 en sombre. */
+  --region-1: #6a4ce2;
+  --region-2: #008f72;
+  --region-3: #a86f00;
   --ombre: rgb(24 23 15 / 0.18);
 }
 
@@ -63,6 +71,9 @@
     --neutre: #6e6a5f;
     --hausse-texte: #ff8f84;
     --baisse-texte: #82b6f4;
+    --region-1: #9887ef;
+    --region-2: #00a888;
+    --region-3: #d28e05;
     --ombre: rgb(0 0 0 / 0.5);
   }
 }
@@ -83,6 +94,9 @@
   --neutre: #6e6a5f;
   --hausse-texte: #ff8f84;
   --baisse-texte: #82b6f4;
+  --region-1: #9887ef;
+  --region-2: #00a888;
+  --region-3: #d28e05;
   --ombre: rgb(0 0 0 / 0.5);
 }
 

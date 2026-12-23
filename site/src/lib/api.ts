@@ -51,7 +51,20 @@ export type Indicateur = {
   alerte: boolean;
 };
 
-type Enveloppe<T> = { resultats: T[] };
+/** Un prix publié, pour un produit, une région et une semaine (modèle dbt fct_prix). */
+export type Prix = {
+  semaine_debut: string;
+  produit: string;
+  region: string;
+  region_nom: string;
+  ville: string | null;
+  type_suivi: "detail" | "moyen";
+  prix_suivi: number | null;
+  suspect: boolean;
+  verification: string | null;
+};
+
+type Enveloppe<T> = { resultats: T[]; total?: number };
 
 /** Délai large : un hébergement gratuit peut mettre près d'une minute à se réveiller. */
 const DELAI_MS = 60_000;
@@ -87,4 +100,19 @@ export async function lireTendances(semaine: string) {
 export async function lireComparaison(produit: string, semaine: string) {
   const chemin = `/comparaison/?produit=${encodeURIComponent(produit)}&semaine=${semaine}`;
   return (await lire<Enveloppe<Indicateur>>(chemin)).resultats;
+}
+
+/** Historique national d'un produit, semaine par semaine. */
+export async function lireHistoriqueNational(produit: string) {
+  return (await lire<Enveloppe<Tendance>>(`/tendances/?produit=${encodeURIComponent(produit)}`)).resultats;
+}
+
+/** Tous les prix régionaux d'un produit (≈ 2 000 lignes), page après page si besoin. */
+export async function lirePrixProduit(produit: string) {
+  const TAILLE = 5000;
+  const chemin = (page: number) => `/prix/?produit=${encodeURIComponent(produit)}&taille=${TAILLE}&page=${page}`;
+  const premiere = await lire<Enveloppe<Prix>>(chemin(1));
+  const pages = Math.ceil((premiere.total ?? 0) / TAILLE);
+  const suite = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => lire<Enveloppe<Prix>>(chemin(i + 2))));
+  return [premiere, ...suite].flatMap((p) => p.resultats);
 }

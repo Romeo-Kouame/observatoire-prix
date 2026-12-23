@@ -31,8 +31,9 @@ chaque clic, et les règles de design. La maquette animée de l'accueil sert de 
 **Accueil**
 
 - Le champ « Suivre un produit » propose des noms pendant la frappe. « Voir l'historique » ou
-  Entrée ouvre la page du produit. Si aucun produit ne correspond, un message le dit sous le
-  champ. Quand la page `/produits` existera, elle s'ouvrira filtrée sur le texte tapé.
+  Entrée ouvre la page du produit. Si aucun produit ne correspond, la liste `/produits?q=…`
+  s'ouvre, filtrée sur le texte tapé : elle dit qu'aucun produit ne correspond et propose la
+  liste complète.
 - « ← 2 novembre » et « 7 décembre → » passent d'une semaine comparable à l'autre, sans
   recharger la page. Chaque semaine a sa propre adresse, qu'on peut partager :
   `/semaines/2026-11-02`. On n'utilise pas `/?semaine=…`, pour une raison de coût : un paramètre
@@ -48,14 +49,30 @@ chaque clic, et les règles de design. La maquette animée de l'accueil sert de 
 
 **Produit**
 
+- En tête : le prix médian de la dernière semaine publiée, le nombre de régions au prix fiable,
+  l'écart entre régions et la dernière variation sur 4 semaines qu'on a pu calculer.
 - Courbe du prix médian national, puis courbes des régions choisies (trois au plus, plus le
-  national en gris). Le choix des régions modifie l'adresse, pour pouvoir partager la vue.
+  national en gris). Le choix des régions modifie l'adresse (`?regions=poro,gbeke`), pour
+  pouvoir partager la vue. Il est lu et écrit dans le navigateur : la page reste statique.
+  Une région garde sa couleur quand on en retire une autre.
+- Sous la courbe, une note explique pourquoi la courbe (médiane des régions relevées chaque
+  semaine) et la variation sur 4 semaines (chaque région comparée à elle-même) peuvent différer.
 - Les deux formats de bulletin (gros/détail jusqu'en août 2024, min/max/moyen depuis février 2025)
   sont séparés par une coupure visible et un texte. Ils ne sont jamais reliés par une ligne.
 - Une semaine sans bulletin reste un trou dans la courbe, et un prix douteux est un point
   creux avec sa note.
-- « Par région cette semaine » : barres classées, avec un sélecteur de semaine.
-- « Télécharger (CSV) » exporte l'historique du produit.
+- « Par région, une semaine » : barres classées, avec un sélecteur de semaine. Un prix douteux
+  est une barre en pointillé, hors de l'échelle et hors de la médiane.
+- Chaque graphique a son tableau dépliable. « Télécharger l'historique (CSV) » exporte tous les
+  prix du produit.
+- Les données du produit (environ 2 000 prix régionaux) sont intégrées à la page, sous une forme
+  compacte : 28 Ko compressés pour le gombo. Changer de région ou de semaine ne rappelle donc
+  pas l'API.
+
+**Produits**
+
+- Liste par catégorie, avec le prix médian et la variation de la semaine affichée par défaut à
+  l'accueil. Le filtre réécrit l'adresse (`?q=`) sans recharger la page.
 
 ### États prévus sur chaque page
 
@@ -118,11 +135,18 @@ pour les tracés.
 | Baisse, tracé | `#257DE0` | 4,0:1 | `#338CED` | 5,2:1 |
 | Baisse, texte | `#1F5FB8` | 5,9:1 | `#82B6F4` | 8,4:1 |
 | Sous le seuil | `#938D80` | 3,2:1 | `#6E6A5F` | 3,3:1 |
+| Région choisie 1 | `#6A4CE2` | 5,4:1 | `#9887EF` | 6,0:1 |
+| Région choisie 2 | `#008F72` | 3,9:1 | `#00A888` | 5,9:1 |
+| Région choisie 3 | `#A86F00` | 4,1:1 | `#D28E05` | 6,4:1 |
 | Avertissement (fond) | `#F5E7C8` | encre 14,7:1 | `#2B2416` | encre 13,0:1 |
 
 - **Rouge et bleu** sont une paire divergente : ce qui monte contre ce qui baisse, et le gris pour
   ce qui ne bouge pas assez. Le contrôle daltonisme (script `validate_palette.js`) passe dans les
   deux thèmes, avec un écart ΔE de 23 en clair et 21 en sombre, pour un seuil de 8.
+- **Les trois couleurs de région** (violet, vert, ocre) servent seulement à distinguer les
+  régions superposées sur la courbe. Elles passent le même contrôle daltonisme, avec un écart
+  minimal de 10,5 en clair et de 10,0 en sombre. Le nom de la région est toujours dans la légende,
+  et au bout de sa courbe sur grand écran.
 - **Le signe double toujours la couleur** : +29,2 % ou −12,0 %. Le sens se lit donc même sans
   la couleur.
 - **Le thème sombre a ses propres teintes**, vérifiées sur le fond sombre. Ce n'est pas une
