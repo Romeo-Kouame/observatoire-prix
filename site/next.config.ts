@@ -12,6 +12,11 @@ const enTetesSecurite = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  cacheLife: {
+    // Les bulletins changent une fois par semaine. On revérifie l'API chaque heure, en
+    // arrière-plan ; si elle ne répond pas, la dernière version reste servie jusqu'à 30 jours.
+    bulletin: { stale: 300, revalidate: 3600, expire: 30 * 24 * 3600 },
+  },
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: enTetesSecurite }];

@@ -4,6 +4,7 @@ les répliques de la CI."""
 import csv
 import io
 from datetime import date
+from statistics import median
 
 import pytest
 from django.db import DatabaseError, connection, transaction
@@ -101,6 +102,20 @@ def test_comparaison_derniere_semaine(client, sql):
     d = lire(client, f"/comparaison/?produit={slug}")
     assert d["semaine"] == semaine.isoformat() and d["produit"] == slug
     assert [(l["region"], l["prix_suivi"]) for l in d["resultats"]] == attendu
+
+
+def test_comparaison_memes_regions_que_la_tendance(client, sql):
+    """Le site dessine un point par région comparable : ce sont exactement les régions dont
+    la médiane donne la variation nationale."""
+    semaine, slug, nb, variation = sql("""
+        select t.semaine_debut, p.slug, t.nb_regions_comparables, t.variation_4_semaines_pct
+        from analytique.tendances_nationales t join analytique.dim_produit p using (produit_id)
+        where t.variation_4_semaines_pct is not null
+        order by t.nb_regions_comparables desc, t.semaine_debut desc, p.slug limit 1""")[0]
+    d = lire(client, f"/comparaison/?produit={slug}&semaine={semaine}")
+    retenues = [l["variation_4_semaines_pct"] for l in d["resultats"] if l["comparable"]]
+    assert len(retenues) == nb
+    assert abs(median(retenues) - float(variation)) <= 0.051
 
 
 def test_alertes_de_la_semaine(client, sql):

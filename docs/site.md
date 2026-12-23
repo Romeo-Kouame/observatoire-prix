@@ -17,6 +17,7 @@ chaque clic, et les règles de design. La maquette animée de l'accueil sert de 
 | Page | Adresse | Contenu |
 |---|---|---|
 | Accueil | `/` | Quoi de neuf cette semaine ? |
+| Semaine passée | `/semaines/<date>` | La même page pour une autre semaine (date du lundi) |
 | Produit | `/produits/<slug>` | Historique national, détail par région, export |
 | Produits | `/produits` | Liste par catégorie, avec recherche |
 | Régions | `/regions/<slug>` | Prix d'une région, comparés à la médiane nationale |
@@ -30,10 +31,13 @@ chaque clic, et les règles de design. La maquette animée de l'accueil sert de 
 **Accueil**
 
 - Le champ « Suivre un produit » propose des noms pendant la frappe. « Voir l'historique » ou
-  Entrée ouvre la page du produit. Si aucun produit ne correspond, la liste des produits s'ouvre,
-  filtrée sur le texte tapé.
-- « ← 2 novembre » et « 7 décembre → » changent de semaine, sans recharger la page (adresse
-  `/?semaine=2026-11-02`, qu'on peut partager).
+  Entrée ouvre la page du produit. Si aucun produit ne correspond, un message le dit sous le
+  champ. Quand la page `/produits` existera, elle s'ouvrira filtrée sur le texte tapé.
+- « ← 2 novembre » et « 7 décembre → » passent d'une semaine comparable à l'autre, sans
+  recharger la page. Chaque semaine a sa propre adresse, qu'on peut partager :
+  `/semaines/2026-11-02`. On n'utilise pas `/?semaine=…`, pour une raison de coût : un paramètre
+  d'adresse oblige Next.js à reconstruire la page à chaque visite, donc à rappeler l'API, alors
+  qu'une adresse par semaine donne une page statique, construite une fois puis gardée en cache.
 - Un clic sur une ligne (hausse, baisse, barre) ouvre la page du produit, sur la même semaine.
 - Le survol d'un point de région affiche la région et sa variation. Le clavier donne la même
   information au focus.
@@ -61,7 +65,7 @@ chaque clic, et les règles de design. La maquette animée de l'accueil sert de 
 | Semaine non comparable | Un bandeau explique pourquoi. La page montre alors la dernière semaine comparable. C'est l'état réel au 23 décembre 2026 : le bulletin du 9 novembre manque, donc celui du 7 décembre n'a pas de point de comparaison. |
 | Aucune hausse ou baisse nette | Une phrase le dit, suivie des plus fortes variations sous le seuil. |
 | Produit non comparable | Il est listé à part, avec la raison, sans variation calculée. |
-| API indisponible | La dernière version en cache s'affiche avec sa date. Sans cache, un message d'erreur simple et un lien vers les données brutes. |
+| API indisponible | Les pages déjà construites restent servies, jusqu'à 30 jours. Une page jamais construite affiche un message simple, un bouton « Réessayer » et un lien vers les bulletins de l'OCPV. |
 | Adresse inconnue | Une page 404 sobre, avec la recherche de produit. |
 
 ## 3. L'accueil, bloc par bloc
@@ -174,8 +178,9 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
   Le survol et le tableau donnent le reste.
 - **Un tableau à côté de chaque graphique** : tout chiffre est accessible sans souris ni couleur.
 - **Lignes de seuil** en pointillé, de couleur secondaire, avec leur valeur écrite.
-- **Points de 8 px au moins**, avec une zone de survol de 24 px au moins. Elle manque encore
-  sur les petites bandes de la maquette.
+- **Points de 8 px au moins**, avec une zone de survol de 24 px au moins. Les petites bandes des
+  hausses nettes n'en ont pas : elles sont dans un lien vers le produit, et leur résumé est lu
+  par les lecteurs d'écran.
 
 ## 7. Accessibilité et écrans
 
@@ -205,9 +210,13 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
    chiffre verra l'écart. Deux pistes :
    - (a) calculer la courbe nationale sur les seules régions présentes aux deux dates ;
    - (b) garder la courbe telle quelle et expliquer l'écart sous le graphique.
-2. **Accents des catégories** : les seeds donnent « Legumes », « Feculents »… Les corriger dans
-   les seeds plutôt que dans le site.
-3. **Semaine affichée par défaut** : dernière semaine comparable avec bandeau (choix de la
-   maquette), ou dernier bulletin avec seulement les prix ?
+
+   **Décidé : (b)**, pour commencer. La courbe reste la médiane des régions relevées chaque
+   semaine. Une note sous le graphique explique que la variation affichée compare chaque région
+   à elle-même. La piste (a) reste possible plus tard, avec un modèle dbt dédié.
+2. ~~Accents des catégories~~ : réglé. Les PDF impriment « FECULENTS » ; la table
+   `dbt/seeds/noms_categories.csv` donne « Féculents ».
+3. ~~Semaine affichée par défaut~~ : réglé. La dernière semaine comparable, avec un bandeau qui
+   explique pourquoi le dernier bulletin ne l'est pas.
 4. **Menu sur téléphone** : il passe sur deux lignes dans la maquette. Un bouton « Menu » sera
    sans doute nécessaire.

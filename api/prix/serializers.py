@@ -43,7 +43,7 @@ class IndicateurSerializer(AvecNoms):
         model = Indicateur
         fields = ["semaine_debut", "produit", "produit_nom", "region", "region_nom",
                   "type_suivi", "prix_suivi", "suspect", "verification", "prix_4_semaines_avant",
-                  "variation_4_semaines_pct", "mediane_autres_regions",
+                  "variation_4_semaines_pct", "comparable", "mediane_autres_regions",
                   "ecart_autres_regions_pct", "alerte"]
 
 

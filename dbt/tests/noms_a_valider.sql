@@ -5,3 +5,6 @@ from {{ ref('stg_prix') }} where not produit_connu group by 2
 union all
 select 'region', region, count(distinct semaine_debut)
 from {{ ref('stg_prix') }} where not region_connue group by 2
+union all
+select 'categorie', categorie, count(distinct semaine_debut)
+from {{ ref('stg_prix') }} where not categorie_connue group by 2

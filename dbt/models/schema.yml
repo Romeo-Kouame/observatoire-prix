@@ -6,6 +6,12 @@ sources:
     tables: [{name: bulletins}, {name: prix}]
 
 seeds:
+  - name: noms_categories
+    description: >
+      Catégories telles qu'imprimées (capitales, sans accents) et leur forme lisible.
+    columns:
+      - {name: nom_bulletin, data_tests: [unique, not_null]}
+      - {name: nom_retenu, data_tests: [unique, not_null]}
   - name: verifications_prix
     description: >
       Verdicts rendus à la main, dans l'admin local, après lecture du PDF. Versionnés dans

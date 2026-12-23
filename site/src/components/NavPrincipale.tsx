@@ -11,7 +11,9 @@ const LIENS = [
 
 function estActif(href: string, chemin: string | null) {
   if (chemin === null) return false;
-  return href === "/" ? chemin === "/" : chemin === href || chemin.startsWith(`${href}/`);
+  // « Quoi de neuf » couvre aussi les semaines passées (/semaines/2026-11-02).
+  if (href === "/") return chemin === "/" || chemin.startsWith("/semaines/");
+  return chemin === href || chemin.startsWith(`${href}/`);
 }
 
 /** Les liens seuls. Sert aussi de repli pendant le prérendu, sans lien actif. */

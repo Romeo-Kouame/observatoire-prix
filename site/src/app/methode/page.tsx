@@ -84,7 +84,7 @@ export default function Methode() {
           (il redevient normal) ou jugé aberrant (il reste douteux).
         </p>
 
-        <h2>Comment on calcule une hausse</h2>
+        <h2 id="calcul">Comment on calcule une hausse</h2>
         <h3>Dans une région</h3>
         <p>
           On compare le prix de la semaine à celui de la même région{" "}
@@ -110,7 +110,7 @@ export default function Methode() {
           Comparer chaque région à elle-même évite ce piège.
         </p>
 
-        <h2>Limites connues</h2>
+        <h2 id="limites">Limites connues</h2>
         <ul>
           <li>
             Le prix moyen publié n&apos;est pas le milieu entre le minimum et le maximum : ce

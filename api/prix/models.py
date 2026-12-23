@@ -87,6 +87,9 @@ class Indicateur(models.Model):
     mediane_autres_regions = models.FloatField(null=True)
     ecart_autres_regions_pct = models.DecimalField(max_digits=10, decimal_places=1, null=True)
     alerte = models.BooleanField()
+    comparable = models.BooleanField(
+        help_text="Les deux prix existent et aucun n'est suspect : seules ces régions entrent "
+                  "dans la tendance nationale.")
 
     class Meta:
         managed = False

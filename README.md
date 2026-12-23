@@ -113,7 +113,8 @@ commiter. Les comptes et l'historique des lancements restent dans `api/admin_loc
 - **Tables recalculées en entier.** Sur environ 230 000 prix simulés, dbt met moins de 30 secondes :
   l'incrémental ajouterait de la complexité sans gain.
 - **GitHub Actions plutôt qu'Airflow** : une tâche par semaine ne justifie pas un serveur dédié.
-- **Harmonisation par fichiers CSV versionnés** (`dbt/seeds/`). Un nom inconnu déclenche un avertissement.
+- **Harmonisation par fichiers CSV versionnés** (`dbt/seeds/` : produits, régions, catégories).
+  Un nom inconnu déclenche un avertissement.
 - **dbt possède les tables, Django les lit.** Les modèles Django sont `managed = False` : aucune
   migration ne touche le schéma `analytique`.
 - **Un rôle PostgreSQL en lecture seule pour l'API** (`api_lecture`), à qui dbt donne le droit
