@@ -144,7 +144,9 @@ export function VueProduit({ d }: { d: DonneesProduit }) {
               </span>
             </h1>
           </div>
-          <p className="apparait min-w-0 flex-[1_1_340px] text-lg leading-normal text-pretty text-encre-2 [--delai:.2s]">
+          {/* Le chapô s'affiche sans fondu, comme sur l'accueil : selon l'écran, il peut être le
+              plus grand texte du haut de page, celui que Google chronomètre (LCP). */}
+          <p className="min-w-0 flex-[1_1_340px] text-lg leading-normal text-pretty text-encre-2">
             <Chapo d={d} />
           </p>
         </div>

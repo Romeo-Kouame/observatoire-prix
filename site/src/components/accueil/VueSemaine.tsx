@@ -145,7 +145,9 @@ function VueComparee({ page }: { page: SemaineComparee }) {
             <Titre />
           </div>
           <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-6">
-            <p className="apparait text-xl leading-normal text-pretty text-encre-2 [--delai:.25s]">
+            {/* Le chapô s'affiche sans fondu : c'est le plus grand texte du haut de page, celui
+                que Google chronomètre (LCP). Caché au départ, il retarde cette mesure. */}
+            <p className="text-xl leading-normal text-pretty text-encre-2">
               <Chapo hausses={hausses} baisses={baisses} />
             </p>
             <div className="apparait [--delai:.35s]">

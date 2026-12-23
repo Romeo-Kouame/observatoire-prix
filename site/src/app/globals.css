@@ -303,11 +303,28 @@
   }
 }
 
-/* Graphiques : le trait de médiane se trace, les barres partent de zéro, les points des
-   régions partent de la médiane (--dx) et vont à leur place. */
-@keyframes trace {
+/* Graphiques : le trait de médiane se dresse, les barres partent de zéro, les points des
+   régions partent de la médiane (--dx) et vont à leur place, les courbes se dévoilent.
+   Règle : on n'anime que des boîtes HTML (div, ou un <svg> entier posé en calque), et
+   seulement transform et opacity. Chrome les anime alors sur la carte graphique. Un élément
+   à l'intérieur d'un SVG, lui, est redessiné par le fil principal à chaque image. Mesuré sur
+   l'accueil en ligne (Lighthouse mobile, médiane de 3 passages) : sortir ces animations du SVG
+   a fait passer le dessin de 790 à 310 ms et le blocage de 3,8 s à 1,1 s.
+   Autre règle : le plus grand texte du haut de page (le chapô) ne démarre jamais invisible,
+   sinon la mesure LCP de Google attend la fin du fondu. */
+@keyframes dresse {
   from {
-    stroke-dashoffset: 1;
+    transform: scaleY(0);
+  }
+}
+@keyframes devoile-cadre {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes devoile-contenu {
+  from {
+    transform: translateX(100%);
   }
 }
 @keyframes pousse {
@@ -322,10 +339,24 @@
   }
 }
 
-@utility trace {
-  stroke-dasharray: 1;
-  animation: trace 1.4s var(--ease-sortie) both;
+/* Un trait vertical qui monte depuis l'axe : --origine-y est la hauteur de l'axe dans le calque. */
+@utility dresse {
+  transform-origin: 50% var(--origine-y, 100%);
+  animation: dresse 1.4s var(--ease-sortie) both;
   animation-delay: var(--delai, 0.5s);
+}
+
+/* Une courbe qui se dévoile de gauche à droite : le cadre glisse vers la droite pendant que son
+   contenu glisse d'autant vers la gauche. Le contenu reste immobile à l'écran, seule la fenêtre
+   s'élargit. Même effet qu'un trait qui se trace, sans redessiner le SVG. */
+@utility devoile {
+  overflow: clip;
+  animation: devoile-cadre 1.4s var(--ease-sortie) both;
+  animation-delay: var(--delai, 0.2s);
+  & > * {
+    animation: devoile-contenu 1.4s var(--ease-sortie) both;
+    animation-delay: var(--delai, 0.2s);
+  }
 }
 
 @utility pousse {
@@ -335,8 +366,6 @@
 }
 
 @utility glisse {
-  transform-box: fill-box;
-  transform-origin: center;
   animation: glisse 1.2s var(--ease-sortie) both;
   animation-delay: var(--delai, 0s);
 }

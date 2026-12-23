@@ -1,6 +1,15 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import { pct } from "@/lib/format";
 import { echelle, essaim, graduations } from "@/lib/graphique";
 import { SEUIL_REGIONAL, type PointRegion } from "@/lib/seuils";
@@ -157,57 +166,58 @@ export function NuageRegions({ points, mediane, description }: { points: PointRe
           <text x={garder(g.sx, 70, L - 70)} y={190} textAnchor="middle" className="fill-encre-2 text-[13px]">
             seuil régional {pct(SEUIL_REGIONAL, 0)}
           </text>
+        </svg>
 
-          <line
-            x1={g.mx}
-            x2={g.mx}
-            y1={AXE}
-            y2={26}
-            pathLength={1}
-            className="trace stroke-encre [--delai:.55s]"
-            strokeWidth={2}
-          />
-          <text
-            x={garder(g.mx, 70, L - 70)}
-            y={18}
-            textAnchor="middle"
-            className="apparait fill-encre text-sm font-semibold [--delai:1.2s]"
+        {/* Ce qui bouge est posé en calques HTML au-dessus du dessin fixe (voir globals.css) :
+            le trait de médiane, son libellé, chaque point et les étiquettes. Les calques ont le
+            même repère que le SVG, dans le même ordre de dessin qu'avant. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <svg
+            viewBox={`0 0 ${L} ${H}`}
+            className="dresse absolute inset-0 size-full overflow-visible [--delai:.55s]"
+            style={{ "--origine-y": `${(AXE / H) * 100}%` } as CSSProperties}
           >
-            médiane {pct(mediane)}
-          </text>
+            <line x1={g.mx} x2={g.mx} y1={AXE} y2={26} className="stroke-encre" strokeWidth={2} />
+          </svg>
+          <svg viewBox={`0 0 ${L} ${H}`} className="apparait absolute inset-0 size-full overflow-visible font-sans [--delai:1.2s]">
+            <text x={garder(g.mx, 70, L - 70)} y={18} textAnchor="middle" className="fill-encre text-sm font-semibold">
+              médiane {pct(mediane)}
+            </text>
+          </svg>
 
           {points.map((p, i) => (
-            <g
+            <Pastille
               key={p.slug}
+              x={g.xs[i]}
+              y={g.ys[i]}
+              demi={RAYON + 1}
               className="glisse"
-              style={{ "--dx": `${g.mx - g.xs[i]}px`, "--delai": `${700 + i * 35}ms` } as CSSProperties}
+              style={{ "--dx": `${((g.mx - g.xs[i]) / (2 * (RAYON + 1))) * 100}%`, "--delai": `${700 + i * 35}ms` } as CSSProperties}
             >
-              <circle
-                cx={g.xs[i]}
-                cy={g.ys[i]}
-                r={RAYON}
-                className={p.alerte ? "fill-hausse stroke-carte" : "fill-neutre stroke-carte"}
-                strokeWidth={2}
-              />
-            </g>
+              <circle r={RAYON} className={p.alerte ? "fill-hausse stroke-carte" : "fill-neutre stroke-carte"} strokeWidth={2} />
+            </Pastille>
           ))}
 
-          {g.etiquettes.map((e) => (
-            <text
-              key={e.texte}
-              x={e.x}
-              y={e.y}
-              textAnchor={e.ancre}
-              className="apparait fill-encre-2 stroke-carte text-[13px] [paint-order:stroke] [stroke-linejoin:round] [stroke-width:4px] [--delai:1.5s]"
-            >
-              {e.texte}
-            </text>
-          ))}
+          <svg viewBox={`0 0 ${L} ${H}`} className="apparait absolute inset-0 size-full overflow-visible font-sans [--delai:1.5s]">
+            {g.etiquettes.map((e) => (
+              <text
+                key={e.texte}
+                x={e.x}
+                y={e.y}
+                textAnchor={e.ancre}
+                className="fill-encre-2 stroke-carte text-[13px] [paint-order:stroke] [stroke-linejoin:round] [stroke-width:4px]"
+              >
+                {e.texte}
+              </text>
+            ))}
+          </svg>
 
           {actif !== null ? (
-            <circle cx={g.xs[actif]} cy={g.ys[actif]} r={11} className="fill-none stroke-encre" strokeWidth={2} />
+            <Pastille x={g.xs[actif]} y={g.ys[actif]} demi={12}>
+              <circle r={11} className="fill-none stroke-encre" strokeWidth={2} />
+            </Pastille>
           ) : null}
-        </svg>
+        </div>
 
         {choisi ? (
           <div
@@ -226,5 +236,36 @@ export function NuageRegions({ points, mediane, description }: { points: PointRe
         ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * Un petit SVG centré sur (x, y) du repère L × H, posé en HTML pour pouvoir bouger seul. Sa
+ * taille suit celle du graphique, comme le reste du dessin. Avec --dx en pourcentage de sa
+ * largeur (2 × demi), translateX(--dx) le décale de dx unités du repère.
+ */
+function Pastille({
+  x,
+  y,
+  demi,
+  className = "",
+  style,
+  children,
+}: {
+  x: number;
+  y: number;
+  demi: number;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  return (
+    <svg
+      viewBox={`${-demi} ${-demi} ${2 * demi} ${2 * demi}`}
+      className={`absolute h-auto overflow-visible ${className}`}
+      style={{ left: `${((x - demi) / L) * 100}%`, top: `${((y - demi) / H) * 100}%`, width: `${((2 * demi) / L) * 100}%`, ...style }}
+    >
+      {children}
+    </svg>
   );
 }

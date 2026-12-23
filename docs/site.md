@@ -181,7 +181,8 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
 | Titre | Les lignes montent derrière un masque, à 90 ms d'écart | Donne le rythme d'une une de journal |
 | Grand chiffre | Monte de la même façon, après le titre | On lit la réponse juste après la question |
 | Points des régions | Partent de la médiane et vont à leur place | Montre que le chiffre national est la médiane des régions |
-| Trait de médiane | Se trace de bas en haut | Attire l'œil sur la valeur de référence |
+| Trait de médiane | Se dresse depuis l'axe | Attire l'œil sur la valeur de référence |
+| Courbe de prix | Se dévoile de gauche à droite | Le temps se lit de gauche à droite |
 | Barres | Partent de zéro | Une barre se lit depuis sa base |
 | Sections | Apparaissent en entrant à l'écran | Guide la lecture vers le bas |
 | Survol | Fond léger, flèche qui avance de 6 px | Montre qu'on peut cliquer |
@@ -194,6 +195,24 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
   view()`) là où le navigateur les connaît. Ailleurs, les éléments sont simplement visibles.
 - **Accessibilité** : avec « Réduire les animations », tout s'affiche d'emblée. Rien ne boucle.
   Sans animation, rien n'est caché : la page est complète.
+- **Performance** : deux règles, vérifiées sur le site en ligne avec Lighthouse mobile
+  (23/12/2026, médiane de 3 passages, 7 pour la page produit).
+  - On n'anime que des boîtes HTML (un `div`, ou un `<svg>` entier posé en calque), et seulement
+    `transform` et `opacity` : Chrome les anime sur la carte graphique. Un élément à l'intérieur
+    d'un SVG est redessiné par le fil principal à chaque image. D'où les calques : les points, le
+    trait de médiane et les courbes sont posés au-dessus du dessin fixe.
+  - Le chapô, plus grand texte du haut de page, s'affiche sans fondu : Google chronomètre
+    l'affichage de ce texte (LCP), et un texte invisible au départ retarde cette mesure.
+
+  | Accueil | Score | Blocage | Dessin | LCP |
+  |---|---|---|---|---|
+  | Avant | 62 | 3,8 s | 790 ms | 2,9 s |
+  | Après | 73 | 1,1 s | 310 ms | 2,7 s |
+  | Sans aucune animation (repère) | 77 | 0,8 s | 80 ms | 2,8 s |
+
+  La page produit ne change pas (score 85, blocage 0,44 s). Lighthouse varie beaucoup d'un
+  passage à l'autre avec les animations (de 56 à 74 sur l'accueil « avant ») : ne jamais conclure
+  sur un seul passage.
 
 ## 6. Règles pour les graphiques
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { dateLongue, nombre } from "@/lib/format";
 import { decouper, espacer, type Point } from "@/lib/courbe";
 import { echelle, graduations } from "@/lib/graphique";
@@ -201,30 +201,6 @@ export function CourbePrix({ d, choisies }: { d: DonneesProduit; choisies: Serie
             </g>
           ))}
 
-          {/* Médiane nationale : à l'encre seule, en gris quand des régions sont superposées. */}
-          <g className={choisies.length ? "stroke-neutre" : "stroke-encre"}>
-            {g.national.chemins.map((c, k) => (
-              <path key={k} d={c} pathLength={1} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="trace [--delai:.2s]" />
-            ))}
-          </g>
-          {g.national.isoles.map((p) => (
-            <circle key={p.i} cx={g.X(d.jours[p.i])} cy={g.Y(p.v)} r={2.5} className={choisies.length ? "fill-neutre" : "fill-encre"} />
-          ))}
-
-          {g.regions.map(({ r, chemins, isoles, douteux }) => (
-            <g key={r.slug}>
-              {chemins.map((c, k) => (
-                <path key={k} d={c} pathLength={1} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className={`trace [--delai:0s] ${COULEUR_TRAIT[r.couleur]}`} />
-              ))}
-              {isoles.map((p) => (
-                <circle key={p.i} cx={g.X(d.jours[p.i])} cy={g.Y(p.v)} r={2.5} className={COULEUR_FOND[r.couleur]} />
-              ))}
-              {douteux.map((p) => (
-                <circle key={`d${p.i}`} cx={g.X(d.jours[p.i])} cy={g.Yborne(p.v)} r={4} strokeWidth={1.5} className={`fill-carte ${COULEUR_TRAIT[r.couleur]}`} />
-              ))}
-            </g>
-          ))}
-
           {g.etiquettes.map((e) => (
             <text
               key={e.texte}
@@ -236,20 +212,48 @@ export function CourbePrix({ d, choisies }: { d: DonneesProduit; choisies: Serie
               {e.texte}
             </text>
           ))}
-
-          {actif !== null ? (
-            <g>
-              <line x1={xActif} x2={xActif} y1={marge.haut} y2={H - marge.bas} className="stroke-encre-3" strokeWidth={1} />
-              {nat ? <circle cx={xActif} cy={g.Y(nat.prix)} r={4.5} strokeWidth={2} className={`stroke-carte ${choisies.length ? "fill-neutre" : "fill-encre"}`} /> : null}
-              {choisies.map((r) => {
-                const p = valeurRegion(r, actif);
-                return p ? (
-                  <circle key={r.slug} cx={xActif} cy={p[2] ? g.Yborne(p[1]) : g.Y(p[1])} r={4.5} strokeWidth={2} className={p[2] ? `fill-carte ${COULEUR_TRAIT[r.couleur]}` : `stroke-carte ${COULEUR_FOND[r.couleur]}`} />
-                ) : null;
-              })}
-            </g>
-          ) : null}
         </svg>
+
+        {/* Chaque série se dévoile dans son propre calque (voir globals.css) : une région ajoutée
+            se dévoile seule, sans rejouer les autres. Même ordre de dessin qu'avant. */}
+        <Calque L={L} H={H} className="devoile [--delai:.2s]">
+          {/* Médiane nationale : à l'encre seule, en gris quand des régions sont superposées. */}
+          <g className={choisies.length ? "stroke-neutre" : "stroke-encre"}>
+            {g.national.chemins.map((c, k) => (
+              <path key={k} d={c} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            ))}
+          </g>
+          {g.national.isoles.map((p) => (
+            <circle key={p.i} cx={g.X(d.jours[p.i])} cy={g.Y(p.v)} r={2.5} className={choisies.length ? "fill-neutre" : "fill-encre"} />
+          ))}
+        </Calque>
+
+        {g.regions.map(({ r, chemins, isoles, douteux }) => (
+          <Calque key={r.slug} L={L} H={H} className="devoile [--delai:0s]">
+            {chemins.map((c, k) => (
+              <path key={k} d={c} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className={COULEUR_TRAIT[r.couleur]} />
+            ))}
+            {isoles.map((p) => (
+              <circle key={p.i} cx={g.X(d.jours[p.i])} cy={g.Y(p.v)} r={2.5} className={COULEUR_FOND[r.couleur]} />
+            ))}
+            {douteux.map((p) => (
+              <circle key={`d${p.i}`} cx={g.X(d.jours[p.i])} cy={g.Yborne(p.v)} r={4} strokeWidth={1.5} className={`fill-carte ${COULEUR_TRAIT[r.couleur]}`} />
+            ))}
+          </Calque>
+        ))}
+
+        {actif !== null ? (
+          <Calque L={L} H={H}>
+            <line x1={xActif} x2={xActif} y1={marge.haut} y2={H - marge.bas} className="stroke-encre-3" strokeWidth={1} />
+            {nat ? <circle cx={xActif} cy={g.Y(nat.prix)} r={4.5} strokeWidth={2} className={`stroke-carte ${choisies.length ? "fill-neutre" : "fill-encre"}`} /> : null}
+            {choisies.map((r) => {
+              const p = valeurRegion(r, actif);
+              return p ? (
+                <circle key={r.slug} cx={xActif} cy={p[2] ? g.Yborne(p[1]) : g.Y(p[1])} r={4.5} strokeWidth={2} className={p[2] ? `fill-carte ${COULEUR_TRAIT[r.couleur]}` : `stroke-carte ${COULEUR_FOND[r.couleur]}`} />
+              ) : null;
+            })}
+          </Calque>
+        ) : null}
 
         {actif !== null ? (
           <div
@@ -282,6 +286,17 @@ export function CourbePrix({ d, choisies }: { d: DonneesProduit; choisies: Serie
           </div>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** Un calque posé exactement sur le graphique, avec le même repère, qui ne capte pas la souris. */
+function Calque({ L, H, className = "", children }: { L: number; H: number; className?: string; children: ReactNode }) {
+  return (
+    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${className}`}>
+      <svg viewBox={`0 0 ${L} ${H}`} width="100%" height={H} className="block overflow-visible">
+        {children}
+      </svg>
     </div>
   );
 }
