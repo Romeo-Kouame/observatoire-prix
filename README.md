@@ -13,6 +13,8 @@ flowchart LR
     E --> F[site<br>étape 3]
 ```
 
+Le site public (parcours, écrans, couleurs, animations) est décrit dans [docs/site.md](docs/site.md).
+
 ## Démarrer
 
 Il faut Docker et Python 3.11 à 3.13.

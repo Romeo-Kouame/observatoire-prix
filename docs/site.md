@@ -1,0 +1,213 @@
+# Site public : parcours et design
+
+Ce document décrit le site public (étape 3) : ce que montre chaque page, ce qui se passe après
+chaque clic, et les règles de design. La maquette animée de l'accueil sert de référence visuelle.
+
+## 1. Public et but
+
+- **Pour qui** : des journalistes, des ONG et des organisations gouvernementales. Ils veulent une
+  réponse rapide (« qu'est-ce qui a bougé ? »), puis des chiffres à citer ou à télécharger.
+- **Ce que le site apporte** par rapport à l'application de l'OCPV : l'historique, la comparaison
+  entre régions, les hausses signalées et l'export des données.
+- **Ce qu'il ne fait pas** : il n'a ni compte, ni formulaire, ni publicité. Il lit l'API et ne
+  stocke rien sur le visiteur.
+
+## 2. Pages et parcours
+
+| Page | Adresse | Contenu |
+|---|---|---|
+| Accueil | `/` | Quoi de neuf cette semaine ? |
+| Produit | `/produits/<slug>` | Historique national, détail par région, export |
+| Produits | `/produits` | Liste par catégorie, avec recherche |
+| Régions | `/regions/<slug>` | Prix d'une région, comparés à la médiane nationale |
+| Méthode et sources | `/methode` | Source, calculs, seuils, limites connues |
+| API | `/api` | Lien vers la documentation OpenAPI, exemples |
+| Mentions légales | `/mentions-legales` | Éditeur, hébergeur, licence des données |
+| Page introuvable | toute autre adresse | Message clair, liens vers l'accueil et les produits |
+
+### Ce qui se passe après chaque action
+
+**Accueil**
+
+- Le champ « Suivre un produit » propose des noms pendant la frappe. « Voir l'historique » ou
+  Entrée ouvre la page du produit. Si aucun produit ne correspond, la liste des produits s'ouvre,
+  filtrée sur le texte tapé.
+- « ← 2 novembre » et « 7 décembre → » changent de semaine, sans recharger la page (adresse
+  `/?semaine=2026-11-02`, qu'on peut partager).
+- Un clic sur une ligne (hausse, baisse, barre) ouvre la page du produit, sur la même semaine.
+- Le survol d'un point de région affiche la région et sa variation. Le clavier donne la même
+  information au focus.
+- « Voir les chiffres en tableau » déplie le tableau de tous les produits, sans changer de page.
+- « Télécharger les données (CSV) » télécharge le fichier de la semaine affichée.
+- Le bouton lune/soleil change de thème. Le choix est gardé sur cet appareil (`localStorage`, pas
+  de cookie).
+
+**Produit**
+
+- Courbe du prix médian national, puis courbes des régions choisies (trois au plus, plus le
+  national en gris). Le choix des régions modifie l'adresse, pour pouvoir partager la vue.
+- Les deux formats de bulletin (gros/détail jusqu'en août 2024, min/max/moyen depuis février 2025)
+  sont séparés par une coupure visible et un texte. Ils ne sont jamais reliés par une ligne.
+- Une semaine sans bulletin reste un trou dans la courbe, et un prix douteux est un point
+  creux avec sa note.
+- « Par région cette semaine » : barres classées, avec un sélecteur de semaine.
+- « Télécharger (CSV) » exporte l'historique du produit.
+
+### États prévus sur chaque page
+
+| État | Ce que voit le lecteur |
+|---|---|
+| Chargement | Le cadre de la page est déjà là (rendu côté serveur). Seuls les graphiques arrivent avec un fondu. |
+| Semaine non comparable | Un bandeau explique pourquoi. La page montre alors la dernière semaine comparable. C'est l'état réel au 23 décembre 2026 : le bulletin du 9 novembre manque, donc celui du 7 décembre n'a pas de point de comparaison. |
+| Aucune hausse ou baisse nette | Une phrase le dit, suivie des plus fortes variations sous le seuil. |
+| Produit non comparable | Il est listé à part, avec la raison, sans variation calculée. |
+| API indisponible | La dernière version en cache s'affiche avec sa date. Sans cache, un message d'erreur simple et un lien vers les données brutes. |
+| Adresse inconnue | Une page 404 sobre, avec la recherche de produit. |
+
+## 3. L'accueil, bloc par bloc
+
+1. **En-tête** : nom, menu (Quoi de neuf, Produits, Régions, Méthode, API) et bouton de thème.
+2. **Barre de semaine** : semaine affichée, semaines voisines, source et unité (FCFA par kg).
+3. **Bandeau** (si la semaine n'est pas comparable).
+4. **Titre et chapô** : une phrase générée à partir des données (« le gombo, la tomate et le
+   piment ont nettement augmenté »). Elle est construite par des règles simples, sans texte
+   inventé.
+5. **Recherche de produit** : c'est l'action principale de la page.
+6. **Chiffres clés** : hausses nettes, baisses nettes, alertes régionales, produits comparés.
+7. **La plus forte hausse** : grand chiffre, puis un graphique où chaque point est une région.
+   Ce graphique montre directement comment le chiffre national est calculé : la médiane des
+   variations régionales.
+8. **Les hausses nettes** : une ligne par produit à +15 % ou plus, avec la distribution des régions
+   et la part des régions en alerte.
+9. **Les baisses nettes** : même principe, ou un message s'il n'y en a pas.
+10. **Tous les produits** : barres divergentes autour de zéro, avec les seuils de ±15 %. Les
+    produits non comparables sont listés à part. Un tableau complet est disponible.
+11. **Méthode en trois points**, liens de téléchargement et vers l'API.
+12. **Pied de page** : source OCPV, mention « nos calculs, pas des chiffres officiels »,
+    conditions de réutilisation, liens légaux.
+
+## 4. Direction artistique : « Carnet de marché »
+
+Le site doit ressembler à un bulletin bien imprimé : un fond papier, du texte à l'encre, et de la
+couleur seulement pour les données. Ce choix a deux raisons :
+
+- **Lisibilité** : quand le décor est neutre, la seule chose colorée de la page est la hausse
+  qu'on veut montrer.
+- **Confiance** : le public lit des chiffres officiels. Un style sobre et éditorial inspire plus
+  confiance qu'un tableau de bord tape-à-l'œil.
+
+### Couleurs
+
+Les contrastes sont mesurés sur le fond des cartes. Le minimum est 4,5:1 pour le texte et 3:1
+pour les tracés.
+
+| Rôle | Clair | Contraste | Sombre | Contraste |
+|---|---|---|---|---|
+| Papier (fond de page) | `#F3F0E8` | | `#100F0C` | |
+| Carte | `#FBFAF7` | | `#191814` | |
+| Encre | `#18170F` | 17,2:1 | `#EFECE4` | 15,1:1 |
+| Encre secondaire | `#5D594E` | 6,7:1 | `#A6A194` | 6,9:1 |
+| Encre tertiaire (axes) | `#6F6A5E` | 5,2:1 | `#8F8A7E` | 5,2:1 |
+| Filet | `#E4DFD3` | | `#2C2A24` | |
+| Hausse, tracé | `#EC4647` | 3,6:1 | `#EB6263` | 5,5:1 |
+| Hausse, texte | `#B42A21` | 6,1:1 | `#FF8F84` | 8,1:1 |
+| Baisse, tracé | `#257DE0` | 4,0:1 | `#338CED` | 5,2:1 |
+| Baisse, texte | `#1F5FB8` | 5,9:1 | `#82B6F4` | 8,4:1 |
+| Sous le seuil | `#938D80` | 3,2:1 | `#6E6A5F` | 3,3:1 |
+| Avertissement (fond) | `#F5E7C8` | encre 14,7:1 | `#2B2416` | encre 13,0:1 |
+
+- **Rouge et bleu** sont une paire divergente : ce qui monte contre ce qui baisse, et le gris pour
+  ce qui ne bouge pas assez. Le contrôle daltonisme (script `validate_palette.js`) passe dans les
+  deux thèmes, avec un écart ΔE de 23 en clair et 21 en sombre, pour un seuil de 8.
+- **Le signe double toujours la couleur** : +29,2 % ou −12,0 %. Le sens se lit donc même sans
+  la couleur.
+- **Le thème sombre a ses propres teintes**, vérifiées sur le fond sombre. Ce n'est pas une
+  inversion automatique. Le lecteur le choisit, et le site suit d'abord le réglage du système.
+
+### Typographie
+
+- **Bricolage Grotesque** pour les titres seulement (graisse 650 à 700, approche −3,5 %). Elle
+  donne du caractère sans gêner la lecture.
+- **Inter** pour le texte et pour tous les chiffres. Les chiffres tabulaires ne servent que dans
+  les colonnes et sur les axes. Les grands chiffres gardent leurs proportions.
+- **Échelle** : 100, 46, 38 (titres) · 20, 15, 14 (texte) · 13, 12 (légendes et axes, jamais
+  moins).
+- Les deux polices sont sous licence SIL Open Font. En production, elles sont servies par le site
+  lui-même (`next/font`), sans appel à Google.
+- **Typographie française** : espace fine insécable avant %, ? et :, et vrai signe moins (−).
+
+### Formes
+
+- Rayons : 24 px pour les cartes, 999 px pour les boutons et les champs.
+- Une seule ombre, très diffuse, sur la carte principale. Partout ailleurs, des filets.
+- Largeur de contenu : 1 200 px, avec des marges de 32 px.
+
+## 5. Mouvement
+
+Le principe : **le mouvement explique la donnée, il ne la décore pas**.
+
+| Élément | Animation | Pourquoi |
+|---|---|---|
+| Titre | Les lignes montent derrière un masque, à 90 ms d'écart | Donne le rythme d'une une de journal |
+| Grand chiffre | Monte de la même façon, après le titre | On lit la réponse juste après la question |
+| Points des régions | Partent de la médiane et vont à leur place | Montre que le chiffre national est la médiane des régions |
+| Trait de médiane | Se trace de bas en haut | Attire l'œil sur la valeur de référence |
+| Barres | Partent de zéro | Une barre se lit depuis sa base |
+| Sections | Apparaissent en entrant à l'écran | Guide la lecture vers le bas |
+| Survol | Fond léger, flèche qui avance de 6 px | Montre qu'on peut cliquer |
+
+- **Courbe** : expo-out, `cubic-bezier(.16, 1, .3, 1)`. Départ rapide et arrivée douce, ce qui
+  donne une impression de précision.
+- **Durées** : 1 à 1,4 s pour les entrées, 0,25 s pour le survol. L'écart entre éléments va de
+  35 à 80 ms.
+- **Défilement** : on utilise les animations CSS liées au défilement (`animation-timeline:
+  view()`) là où le navigateur les connaît. Ailleurs, les éléments sont simplement visibles.
+- **Accessibilité** : avec « Réduire les animations », tout s'affiche d'emblée. Rien ne boucle.
+  Sans animation, rien n'est caché : la page est complète.
+
+## 6. Règles pour les graphiques
+
+- **Un seul axe** par graphique. Pas de double échelle.
+- **Pas d'interpolation** : une semaine sans bulletin reste vide. C'est la même règle que dans
+  le pipeline.
+- **Étiquettes choisies** : on étiquette la médiane, les extrêmes et le seuil, mais pas chaque point.
+  Le survol et le tableau donnent le reste.
+- **Un tableau à côté de chaque graphique** : tout chiffre est accessible sans souris ni couleur.
+- **Lignes de seuil** en pointillé, de couleur secondaire, avec leur valeur écrite.
+- **Points de 8 px au moins**, avec une zone de survol de 24 px au moins. Elle manque encore
+  sur les petites bandes de la maquette.
+
+## 7. Accessibilité et écrans
+
+- Vrais liens et vrais boutons, utilisables au clavier, avec un contour de focus visible.
+- Chaque graphique a une description (`aria-label`) qui résume ce qu'il montre.
+- Sur téléphone : les grilles passent sur une colonne. Dans « Tous les produits », le nom et la
+  valeur sont sur une ligne, la barre en dessous. Le graphique des régions défile
+  horizontalement. Une version verticale est à étudier.
+- Cibles tactiles de 44 px minimum.
+
+## 8. Références étudiées
+
+| Référence | Ce qu'on en retient |
+|---|---|
+| Our World in Data (outil Grapher) | Graphique, tableau et source dans le même cadre. Le lien partagé garde la vue exacte. |
+| Journalisme visuel du Financial Times et de Reuters | Fond papier, couleur réservée aux données, graphiques en points pour montrer une dispersion. |
+| The Pudding | Le mouvement sert à expliquer une idée, pas à décorer. |
+| Suivis de l'inflation alimentaire (Which?, Food Foundation) | Un chiffre en titre, puis la tendance. On répond d'abord, on détaille ensuite. |
+| Guide Chrome sur les animations au défilement | CSS natif, détection du support, respect de « Réduire les animations ». |
+
+## 9. Points ouverts
+
+1. **La variation nationale et le prix médian national peuvent se contredire.** Exemple, semaine
+   du 30 novembre 2026 : le gombo affiche +29,2 % (médiane des variations régionales). Pourtant,
+   son prix médian national ne passe que de 890 à 895 F/kg, car les régions relevées ne sont pas
+   les mêmes d'une semaine à l'autre. Sur la page produit, un lecteur qui compare la courbe et le
+   chiffre verra l'écart. Deux pistes :
+   - (a) calculer la courbe nationale sur les seules régions présentes aux deux dates ;
+   - (b) garder la courbe telle quelle et expliquer l'écart sous le graphique.
+2. **Accents des catégories** : les seeds donnent « Legumes », « Feculents »… Les corriger dans
+   les seeds plutôt que dans le site.
+3. **Semaine affichée par défaut** : dernière semaine comparable avec bandeau (choix de la
+   maquette), ou dernier bulletin avec seulement les prix ?
+4. **Menu sur téléphone** : il passe sur deux lignes dans la maquette. Un bouton « Menu » sera
+   sans doute nécessaire.
