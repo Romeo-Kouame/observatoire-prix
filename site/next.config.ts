@@ -27,6 +27,9 @@ const enTetesSecurite = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  // Caché aux moteurs de recherche tant que SITE_INDEXABLE n'est pas activé (voir lib/site.ts).
+  // L'en-tête couvre aussi ce qui n'a pas de balise <meta> : images de partage, plan du site.
+  ...(process.env.SITE_INDEXABLE === "1" ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
 ];
 
 const nextConfig: NextConfig = {

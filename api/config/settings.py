@@ -7,6 +7,10 @@ DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 # production elle vient quand même de l'environnement.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-seulement-pas-un-secret")
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+# Sur Vercel, les adresses du déploiement sont fournies par l'hébergeur : on les ajoute sans
+# les écrire dans le dépôt (il est public, et l'adresse reste discrète jusqu'à l'accord OCPV).
+ALLOWED_HOSTS += [h for h in (os.environ.get(v) for v in (
+    "VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL")) if h]
 # Sites autorisés à appeler l'API depuis le navigateur (CORS).
 API_ORIGINES = os.environ.get("API_ORIGINES", "http://localhost:3000").split(",")
 
@@ -33,8 +37,14 @@ DATABASES = {
         "NAME": os.environ.get("PGDATABASE", "obs"),
         "USER": os.environ.get("API_PGUSER", "api_lecture"),
         "PASSWORD": os.environ.get("API_PGPASSWORD", "api_lecture"),
-        "OPTIONS": {"sslmode": os.environ.get("PGSSLMODE", "prefer")},
+        "OPTIONS": {"sslmode": os.environ.get("PGSSLMODE", "prefer"), "connect_timeout": 10},
         "CONN_MAX_AGE": 60,
+        # La base en ligne (Neon) s'endort après 5 minutes sans requête : une connexion gardée
+        # peut alors être coupée. Django la vérifie avant de la réutiliser.
+        "CONN_HEALTH_CHECKS": True,
+        # En production, l'API passe par le répartiteur de connexions de Neon (PgBouncer, mode
+        # transaction), qui ne garde pas les curseurs côté serveur d'une requête à l'autre.
+        "DISABLE_SERVER_SIDE_CURSORS": True,
     }
 }
 
@@ -51,6 +61,10 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": [],
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {"anon": os.environ.get("API_LIMITE", "60/min")},
+    # Derrière l'hébergeur, l'adresse vue par Django est celle de son proxy : sans ce réglage,
+    # tous les visiteurs partageraient le même compteur. Vercel réécrit X-Forwarded-For avec
+    # l'adresse réelle du visiteur (API_PROXIES=1). En local, la valeur reste vide.
+    "NUM_PROXIES": int(os.environ["API_PROXIES"]) if os.environ.get("API_PROXIES") else None,
     "DEFAULT_PAGINATION_CLASS": "prix.pagination.Pagination",
     "PAGE_SIZE": 500,
     # Les pourcentages sortent en nombres JSON, pas en chaînes.

@@ -129,9 +129,9 @@ commiter. Les comptes et l'historique des lancements restent dans `api/admin_loc
 - **Slugs lisibles dans les adresses** (`/prix/?produit=riz-local-blanchi`), uniques et testés par dbt.
 - **Mesuré en local** sur le produit le plus fourni (2 195 prix) : historique complet en 134 ms
   (médiane) en JSON, 203 ms en CSV. Pas d'index ajouté, ce n'est pas nécessaire à ce volume.
-- **Protections** : 60 requêtes par minute et par adresse IP, une heure de cache HTTP avec ETag
-  (les données changent une fois par semaine), export CSV plafonné à 20 000 lignes, erreurs en
-  JSON sans détail technique.
+- **Protections** : un nombre de requêtes limité par adresse IP (`API_LIMITE`, 60 par minute par
+  défaut), une heure de cache HTTP avec ETag, navigateur et CDN compris (les données changent une
+  fois par semaine), export CSV plafonné à 20 000 lignes, erreurs en JSON sans détail technique.
 
 ## Validation sur les vrais bulletins (décembre 2026)
 
@@ -167,14 +167,73 @@ commiter. Les comptes et l'historique des lancements restent dans `api/admin_loc
 - Si un test dbt bloquant échoue sur `fct_prix`, les indicateurs ne sont pas recalculés, mais
   `fct_prix` contient déjà les nouvelles données : à vérifier avant usage.
 
-## Mettre en ligne gratuitement
+## Mise en ligne
 
-1. Créer une base PostgreSQL sur Neon, puis le rôle `api_lecture` comme dans
-   `api/role_lecture.sql`, **avec un vrai mot de passe** : `dbt build` échoue s'il n'existe pas.
-2. Dans GitHub, *Settings > Secrets and variables > Actions*, ajouter `PGHOST`, `PGUSER`,
-   `PGPASSWORD` et `PGDATABASE`.
-3. Lancer « mise à jour des prix » à la main depuis l'onglet *Actions*. Elle tournera ensuite
-   chaque lundi et jeudi.
+Tout est gratuit. La base est sur **Neon** ; l'API et le site sont sur **Vercel**, dans la région
+de Francfort (`fra1`), à côté de la base. La mise à jour passe par **GitHub Actions**.
+
+- **Neon** : PostgreSQL géré, gratuit sans date de fin. La base gratuite de Render, elle, est
+  supprimée après 30 jours. Neon s'endort après 5 minutes sans requête et n'offre que 100 heures
+  de calcul par mois.
+- **L'API sur Vercel plutôt que sur Render** : le Render gratuit s'endort après 15 minutes et met
+  environ une minute à se réveiller. Vercel lance Django à la demande (`api/vercel.json`).
+- **Le CDN protège le quota de Neon.** Les réponses portent `s-maxage=3600` : Vercel les garde une
+  heure, puis sert encore l'ancienne réponse pendant qu'il en cherche une neuve. Si l'API ou la
+  base tombe, il la sert jusqu'à une journée. Sans ce cache, chaque visite réveillerait la base.
+- **Deux adresses Neon.** L'ingestion, dbt et les sauvegardes utilisent l'adresse directe. L'API
+  passe par le répartiteur de connexions de Neon (`-pooler`), fait pour des fonctions lancées et
+  arrêtées à la demande. L'API s'y connecte avec le rôle `api_lecture`, qui ne lit que le schéma
+  `analytique`.
+
+### Procédure
+
+Les accès vivent dans `.env.deploiement`, à la racine et hors de Git. `outils/deployer.py` les
+passe aux outils par leur entrée standard : aucun mot de passe sur une ligne de commande ni à
+l'écran.
+
+1. Créer un projet Neon et coller son adresse directe dans `.env.deploiement` :
+   `NEON_URL=postgresql://...`.
+2. Lancer `python outils/deployer.py preparer`. Il crée le mot de passe de `api_lecture` et la clé
+   Django.
+3. Lancer `python outils/deployer.py neon`. Il copie le schéma `brut` de la base locale, PDF
+   compris, avec `pg_dump` puis `pg_restore` (on ne retélécharge rien : règle 8). Il crée ensuite
+   `api_lecture`, lance `dbt build` sur Neon et compare les comptages des deux bases. Il refuse
+   d'écraser un schéma `brut` déjà présent.
+4. Lancer `python outils/deployer.py tester-api`. Les tests de l'API tournent contre Neon, par le
+   répartiteur, avec le rôle `api_lecture`.
+5. Se connecter à Vercel (`npx vercel login`). Lier `api/` et `site/` à deux projets
+   (`vercel link`). Lancer `deployer.py vercel-api`, puis déployer l'API. Noter les adresses dans
+   `API_PROD` et `SITE_PROD`, puis lancer `deployer.py vercel-site` et déployer le site.
+6. Lancer `python outils/deployer.py github` pour les secrets des workflows, puis activer
+   « mise à jour des prix » et « surveillance ».
+
+### Discrétion en attendant l'accord de l'OCPV
+
+- Le site est en ligne mais caché aux moteurs de recherche : balise `noindex`, en-tête
+  `X-Robots-Tag` et `robots.txt` sans plan du site. `SITE_INDEXABLE=1` lève le tout, au prochain
+  déploiement.
+- Les adresses de production ne figurent pas dans le dépôt. Les workflows les lisent dans des
+  secrets, que GitHub masque dans les journaux publics.
+- Les déploiements se font depuis la ligne de commande, sans liaison Git
+  (`"git": {"deploymentEnabled": false}` dans les deux `vercel.json`). Sur un dépôt public,
+  l'intégration GitHub de Vercel afficherait l'adresse de production à côté de chaque commit. Un
+  changement de code demande donc un `vercel deploy --prod`. Les nouvelles données n'en demandent
+  pas : l'API lit Neon en direct, et le site revérifie l'API chaque heure.
+
+### Mises à jour, sauvegardes et surveillance
+
+- **Mise à jour des prix** (`hebdomadaire.yml`), le lundi et le jeudi : téléchargement des
+  nouveaux bulletins, puis `dbt build` sur Neon.
+- **Sauvegarde**, chaque lundi : `pg_dump` du schéma `brut`, le seul qu'on ne peut pas
+  reconstruire (dbt refait le reste à partir de `brut` et des seeds). L'historique gratuit de
+  Neon ne remonte que 6 heures. La copie est restaurée dans une base vide, et ses comptages sont
+  comparés à ceux de Neon : une sauvegarde jamais relue ne prouve rien. Elle est gardée 90 jours
+  dans les artefacts GitHub. Le dépôt étant public, tout compte GitHub peut la télécharger, mais
+  elle ne contient que des données déjà publiques, sans rôle ni mot de passe.
+- **Surveillance** (`surveillance.yml`), chaque matin : l'API répond-elle, les données ont-elles
+  moins de 21 jours, le site répond-il ? En cas d'échec, GitHub envoie un mail.
+- **Limite** : GitHub suspend les tâches planifiées d'un dépôt public après 60 jours sans
+  commit. Il faut alors les réactiver dans l'onglet *Actions*.
 
 ## Sources et droits
 

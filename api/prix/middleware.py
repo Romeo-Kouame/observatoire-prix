@@ -2,8 +2,13 @@ from django.conf import settings
 from django.utils.cache import patch_cache_control, patch_vary_headers
 
 # Les données changent une fois par semaine : une heure de cache côté navigateur et CDN
-# évite de solliciter la base pour rien.
+# évite de solliciter la base pour rien. s-maxage vise le CDN de l'hébergeur : sans lui,
+# Vercel ne garde rien en cache et chaque visite réveillerait la base Neon (quota gratuit de
+# 100 heures de calcul par mois). Passé l'heure, le CDN sert encore l'ancienne réponse le
+# temps d'en chercher une neuve (stale-while-revalidate), et pendant une journée si l'API ou la
+# base est en panne (stale-if-error).
 DUREE = 3600
+SECOURS = 86400
 
 
 class CacheControle:
@@ -14,7 +19,8 @@ class CacheControle:
         reponse = self.get_response(request)
         if (request.method in ("GET", "HEAD") and reponse.status_code == 200
                 and not reponse.has_header("Cache-Control")):
-            patch_cache_control(reponse, public=True, max_age=DUREE)
+            patch_cache_control(reponse, public=True, max_age=DUREE, s_maxage=DUREE,
+                                stale_while_revalidate=SECOURS, stale_if_error=SECOURS)
         return reponse
 
 

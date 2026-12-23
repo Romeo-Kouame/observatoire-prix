@@ -1,0 +1,16 @@
+# Envoyés par « vercel deploy » sinon : rien de ceci ne sert à l'API publique.
+# Accès à l'admin locale et sa base (jamais en ligne)
+.cle_admin
+admin_local.sqlite3
+journaux/
+# Admin de pilotage : locale seulement, absente des réglages de production
+pilotage/
+config/settings_admin.py
+config/urls_admin.py
+# Fichiers d'environnement locaux (jeton de « vercel link »)
+.env*
+# Tests et outils
+prix/tests/
+role_lecture.sql
+__pycache__/
+.pytest_cache/

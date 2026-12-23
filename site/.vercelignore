@@ -1,0 +1,6 @@
+# Envoyés par « vercel deploy » sinon. Vercel installe et construit lui-même.
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo

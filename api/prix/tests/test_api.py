@@ -187,7 +187,10 @@ def test_sante(client, sql):
 
 def test_cache_et_etag(client):
     r = client.get(f"{V1}/regions/")
-    assert "max-age=3600" in r["Cache-Control"] and r.has_header("ETag")
+    cache = set(r["Cache-Control"].split(", "))
+    # s-maxage : sans lui, le CDN de Vercel ne garde rien et chaque visite touche la base.
+    assert {"public", "max-age=3600", "s-maxage=3600", "stale-if-error=86400"} <= cache
+    assert r.has_header("ETag")
     assert client.get(f"{V1}/regions/", headers={"if-none-match": r["ETag"]}).status_code == 304
 
 

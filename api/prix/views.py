@@ -213,5 +213,7 @@ class Sante(APIView):
             "bulletins_charges": b["charges"], "bulletins_ecartes": b["ecartes"],
             "derniere_reception": b["reception"],
         }).data)
-        patch_cache_control(reponse, public=True, max_age=60)
+        # Une minute, CDN compris : la surveillance voit vite une panne, et des appels
+        # répétés ne réveillent pas la base à chaque fois.
+        patch_cache_control(reponse, public=True, max_age=60, s_maxage=60)
         return reponse

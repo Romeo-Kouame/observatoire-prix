@@ -1,0 +1,30 @@
+name: surveillance
+# Chaque matin : l'API et le site répondent-ils, et les données sont-elles fraîches ? Un échec
+# rend l'exécution rouge et GitHub envoie un mail. Les adresses sont des secrets : les journaux
+# d'un dépôt public sont lisibles par tous, et GitHub y masque la valeur des secrets.
+on:
+  schedule:
+    - cron: "43 7 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      API: ${{ secrets.SURVEILLANCE_API_URL }}
+      SITE: ${{ secrets.SURVEILLANCE_SITE_URL }}
+    steps:
+      # Le premier appel peut réveiller la base (Neon s'endort après 5 minutes) : on attend
+      # jusqu'à une minute et on réessaie deux fois avant de déclarer une panne.
+      - name: l'API répond et les données sont à jour
+        run: |
+          sante=$(curl -fsS --max-time 60 --retry 2 --retry-all-errors "$API/api/v1/sante/")
+          echo "$sante" | jq .
+          # « en_retard » : aucun bulletin chargé depuis plus de 21 jours (règle de l'API).
+          test "$(echo "$sante" | jq -r .statut)" = "a_jour"
+      - name: le site répond
+        if: ${{ !cancelled() }}
+        run: |
+          curl -fsS --max-time 60 --retry 2 --retry-all-errors -o page.html "$SITE/"
+          grep -q "Observatoire des prix" page.html

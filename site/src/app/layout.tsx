@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { EnTete } from "@/components/EnTete";
 import { PiedDePage } from "@/components/PiedDePage";
-import { SITE_URL } from "@/lib/site";
+import { INDEXABLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Polices téléchargées au build et servies par le site : aucun appel à Google chez le lecteur.
@@ -22,6 +22,8 @@ export const metadata: Metadata = {
     "Les prix des marchés vivriers ivoiriens semaine après semaine : historique, comparaison entre régions et hausses signalées, d'après les bulletins de l'OCPV.",
   openGraph: { type: "website", locale: "fr_FR", siteName: "Observatoire des prix" },
   twitter: { card: "summary_large_image" },
+  // Caché aux moteurs tant que SITE_INDEXABLE n'est pas activé (voir lib/site.ts).
+  ...(INDEXABLE ? {} : { robots: { index: false, follow: false } }),
 };
 
 export const viewport: Viewport = {

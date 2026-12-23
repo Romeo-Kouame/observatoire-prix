@@ -13,3 +13,8 @@ CLAUDE.md
 api/.cle_admin
 api/admin_local.sqlite3
 api/journaux/
+# Mise en ligne : accès à Neon et mots de passe, sur ce poste seulement (règle 7)
+.env.deploiement
+# Liens des projets Vercel et jeton temporaire écrits par « vercel link »
+.vercel/
+.env.local
