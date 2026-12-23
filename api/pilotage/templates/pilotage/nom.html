@@ -1,0 +1,29 @@
+{% load unfold %}
+<div class="flex flex-col gap-6 mb-6">
+  {% url 'admin:pilotage_nom_image' original.pk as image %}
+  {% component "unfold/components/card.html" with title="Dans le PDF" description="Bulletin le plus récent où le nom apparaît ; chaque occurrence est encadrée." %}
+    <img class="obs-pdf" src="{{ image }}" alt="Page {{ original.page }} du bulletin où apparaît « {{ original.nom_bulletin }} »" loading="lazy">
+  {% endcomponent %}
+
+  {% component "unfold/components/card.html" with title="Décision" description="Rattacher à un nom existant, ou créer un nouveau nom. Écrit dans le CSV, appliqué au prochain dbt build." %}
+    <form method="post" action="{% url 'admin:pilotage_nom_decider' original.pk %}" class="flex flex-col gap-4"
+          onsubmit="this.querySelector('button').disabled = true">
+      {% csrf_token %}
+      <label class="font-semibold text-important" for="nom_retenu">Nom retenu</label>
+      <input id="nom_retenu" type="text" name="nom_retenu" list="noms" required maxlength="100"
+             value="{{ original.nom_retenu|default:'' }}"
+             class="border border-base-200 bg-white rounded-default px-3 py-2 w-full dark:bg-base-900 dark:border-base-700">
+      <datalist id="noms">{% for n in noms_retenus %}<option value="{{ n }}">{% endfor %}</datalist>
+      <label class="font-semibold text-important" for="note">Note</label>
+      <input id="note" type="text" name="note" maxlength="300" placeholder="Pourquoi ce choix (gardée dans le CSV)"
+             class="border border-base-200 bg-white rounded-default px-3 py-2 w-full dark:bg-base-900 dark:border-base-700">
+      <div>
+        {% component "unfold/components/button.html" with icon="save" submit=1 %}Enregistrer dans le CSV{% endcomponent %}
+      </div>
+      {% component "unfold/components/text.html" with class="text-xs" %}
+        Attention : renommer change l'identifiant du produit ou de la région. Les verdicts déjà rendus sur ses prix
+        deviendront « périmés » (un test dbt le signale) et seront à refaire.
+      {% endcomponent %}
+    </form>
+  {% endcomponent %}
+</div>

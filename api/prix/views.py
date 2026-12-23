@@ -160,13 +160,14 @@ class Alertes(APIView):
 
 class Sante(APIView):
     """Fraîcheur des données, pour la surveillance. « en_retard » : aucun bulletin chargé
-    depuis plus de 21 jours."""
+    depuis plus de 21 jours. Les bulletins écartés comptent aussi ceux retirés après la
+    découverte d'un prix mal lu."""
 
     @extend_schema(responses=SanteSerializer)
     def get(self, request):
         b = EtatBulletin.objects.aggregate(
             charges=Count("pk", filter=Q(statut="ok")),
-            ecartes=Count("pk", filter=Q(statut="erreur")),
+            ecartes=Count("pk", filter=~Q(statut="ok")),
             derniere=Max("semaine_fin", filter=Q(statut="ok")),
             reception=Max("recu_le"),
         )

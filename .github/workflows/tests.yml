@@ -22,5 +22,6 @@ jobs:
       - run: psql -h localhost -p 5433 -U obs -d obs -v ON_ERROR_STOP=1 -f api/role_lecture.sql
         env: {PGPASSWORD: obs}
       - run: dbt build --project-dir dbt --profiles-dir dbt
-      # Les tests de l'API lisent les tables que dbt vient de construire.
-      - run: pytest -q api
+      # Les tests de l'API et de l'admin lisent les tables que dbt vient de construire.
+      - run: pytest -q api/prix
+      - run: pytest -q api/pilotage

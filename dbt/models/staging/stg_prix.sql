@@ -12,7 +12,11 @@ select
     p.ville,
     p.type_prix,
     p.prix,
-    p.sha256
+    p.sha256,
+    -- Pour retrouver la case dans le PDF (admin local) : page et noms tels qu'imprimés.
+    p.page,
+    p.produit as produit_brut,
+    p.region  as region_brut
 from {{ source('brut', 'prix') }} p
 join {{ ref('stg_bulletins') }} b using (sha256)
 left join {{ ref('noms_produits') }} np on {{ cle('np.nom_bulletin') }} = {{ cle('p.produit') }}

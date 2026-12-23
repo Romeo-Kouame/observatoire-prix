@@ -1,0 +1,9 @@
+/* Le peu que le thème Unfold ne fournit pas. */
+.obs-journal {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+    max-height: 65vh; overflow: auto; margin: 0;
+}
+.obs-pdf { max-width: 100%; height: auto; border-radius: 6px; background: #fff; }
+.obs-chiffre { font-size: 2rem; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; }
+.obs-boutons form { display: inline; }

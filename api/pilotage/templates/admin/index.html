@@ -1,0 +1,111 @@
+{% extends "admin/base.html" %}
+{% load i18n unfold %}
+
+{% block title %}Tableau de bord | {{ site_title }}{% endblock %}
+{% block branding %}{% include "unfold/helpers/site_branding.html" %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-6">
+
+  {% component "unfold/components/title.html" %}Tableau de bord{% endcomponent %}
+
+  {% if en_cours %}
+    {% component "unfold/components/card.html" with title="Une commande tourne" title_icon="hourglass_top" %}
+      {% component "unfold/components/text.html" %}
+        {{ en_cours.libelle }}, lancée à {{ en_cours.debut|time:"H:i" }} par {{ en_cours.lance_par }}.
+        <a class="text-primary-600 font-semibold" href="{% url 'admin:pilotage_lancement_change' en_cours.pk %}">Suivre le journal</a>
+      {% endcomponent %}
+    {% endcomponent %}
+  {% endif %}
+
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-6">
+    {% component "unfold/components/card.html" with title="Dernier bulletin chargé" %}
+      <div class="obs-chiffre text-important">{{ etat.derniere_semaine|date:"d/m/Y"|default:"aucun" }}</div>
+      {% component "unfold/components/text.html" %}
+        {% if etat.jours is not None %}il y a {{ etat.jours }} jours{% endif %}
+        {% if etat.a_jour %}
+          {% include "unfold/helpers/label.html" with text="à jour" type="success" %}
+        {% else %}
+          {% include "unfold/helpers/label.html" with text="en retard" type="danger" %}
+        {% endif %}
+      {% endcomponent %}
+    {% endcomponent %}
+
+    {% component "unfold/components/card.html" with title="Bulletins" %}
+      <div class="obs-chiffre text-important">{{ etat.charges }}</div>
+      {% component "unfold/components/text.html" %}
+        chargés · {{ etat.erreurs }} écartés{% if etat.mis_de_cote %} · {{ etat.mis_de_cote }} mis de côté{% endif %}
+      {% endcomponent %}
+    {% endcomponent %}
+
+    {% url 'admin:pilotage_prixaverifier_changelist' as liste_prix %}
+    {% component "unfold/components/card.html" with title="Prix à vérifier" href=liste_prix|add:"?verdict=a_verifier" %}
+      <div class="obs-chiffre text-important">{{ etat.a_verifier }}</div>
+      {% component "unfold/components/text.html" %}{{ etat.verifies }} déjà jugés{% endcomponent %}
+    {% endcomponent %}
+
+    {% url 'admin:pilotage_nomenattente_changelist' as liste_noms %}
+    {% component "unfold/components/card.html" with title="Noms en attente" href=liste_noms %}
+      <div class="obs-chiffre text-important">{{ etat.noms }}</div>
+      {% component "unfold/components/text.html" %}inconnus ou « A VALIDER »{% endcomponent %}
+    {% endcomponent %}
+
+    {% component "unfold/components/card.html" with title="Alertes de la semaine" %}
+      <div class="obs-chiffre text-important">{{ etat.alertes }}</div>
+      {% component "unfold/components/text.html" %}
+        semaine du {{ etat.semaine_alertes|date:"d/m" }} ·
+        {% if etat.comparables %}{{ etat.comparables }} prix comparables{% else %}bulletin d'il y a 4 semaines manquant{% endif %}
+      {% endcomponent %}
+    {% endcomponent %}
+  </div>
+
+  {% if etat.verdicts_a_appliquer %}
+    {% component "unfold/components/card.html" with title="Décisions pas encore appliquées" title_icon="pending_actions" %}
+      {% component "unfold/components/text.html" %}
+        {{ etat.verdicts_a_appliquer }} verdict(s) écrit(s) dans le CSV ne sont pas encore dans les tables.
+        Relisez <code>git diff dbt/seeds</code>, puis « Reconstruire les tables ».
+      {% endcomponent %}
+    {% endcomponent %}
+  {% endif %}
+
+  {% component "unfold/components/card.html" with title="Lancer" description="Une commande à la fois ; le journal s'affiche en direct." %}
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      {% for c in commandes %}
+        <form method="post" action="{% url 'admin:pilotage_lancer' c.nom %}" class="flex flex-col gap-2"
+              onsubmit="this.querySelector('button').disabled = true">
+          {% csrf_token %}
+          {% if en_cours %}
+            {% component "unfold/components/button.html" with icon=c.icone submit=1 attrs=desactive variant="default" %}{{ c.libelle }}{% endcomponent %}
+          {% else %}
+            {% component "unfold/components/button.html" with icon=c.icone submit=1 %}{{ c.libelle }}{% endcomponent %}
+          {% endif %}
+          {% component "unfold/components/text.html" with class="text-xs" %}{{ c.aide }}{% endcomponent %}
+        </form>
+      {% endfor %}
+    </div>
+  {% endcomponent %}
+
+  {% component "unfold/components/card.html" with title="Derniers lancements" %}
+    {% if lancements %}
+      <table class="w-full">
+        {% for l in lancements %}
+          <tr class="border-b border-base-200 dark:border-base-800">
+            <td class="py-2"><a class="text-primary-600 font-semibold" href="{% url 'admin:pilotage_lancement_change' l.pk %}">{{ l.libelle }}</a></td>
+            <td class="py-2">{{ l.debut|date:"d/m H:i" }}</td>
+            <td class="py-2">{{ l.duree|default:"…" }}</td>
+            <td class="py-2">
+              {% if l.statut == "reussi" %}{% include "unfold/helpers/label.html" with text="réussi" type="success" %}
+              {% elif l.statut == "echec" %}{% include "unfold/helpers/label.html" with text="échec" type="danger" %}
+              {% elif l.statut == "en_cours" %}{% include "unfold/helpers/label.html" with text="en cours" type="info" %}
+              {% else %}{% include "unfold/helpers/label.html" with text="interrompu" type="warning" %}{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      {% component "unfold/components/text.html" %}Aucun lancement pour l'instant.{% endcomponent %}
+    {% endif %}
+  {% endcomponent %}
+</div>
+{% endblock %}

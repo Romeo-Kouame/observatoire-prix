@@ -10,3 +10,6 @@ logs/
 demo_pdf/
 pdf/
 CLAUDE.md
+api/.cle_admin
+api/admin_local.sqlite3
+api/journaux/

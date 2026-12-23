@@ -1,0 +1,40 @@
+{% load unfold %}
+<div class="flex flex-col gap-6 mb-6">
+  {% url 'admin:pilotage_prix_image' original.pk as image %}
+  {% component "unfold/components/card.html" with title="Dans le PDF" description="Ligne du produit en orange, cases de la région en rouge. Comparez avec les valeurs ci-dessous." %}
+    <img class="obs-pdf" src="{{ image }}" alt="Extrait du bulletin du {{ original.semaine_debut|date:'d/m/Y' }}, page {{ original.page }} : {{ original.produit_nom }}, {{ original.region_nom }}" loading="lazy">
+  {% endcomponent %}
+
+  {% component "unfold/components/card.html" with title="Votre verdict" description=reste|stringformat:"d"|add:" prix restent à vérifier" %}
+    {% if verdict_actuel %}
+      {% component "unfold/components/text.html" with class="mb-4" %}
+        Déjà jugé le {{ verdict_actuel.verifie_le }} : <strong>{{ verdict_actuel.verdict }}</strong>
+        (prix vu : {{ verdict_actuel.prix_vu }}){% if verdict_actuel.note %} — {{ verdict_actuel.note }}{% endif %}.
+      {% endcomponent %}
+    {% endif %}
+    <form method="post" action="{% url 'admin:pilotage_prix_verdict' original.pk %}" class="flex flex-col gap-4"
+          onsubmit="this.querySelectorAll('button').forEach(b => b.disabled = true)">
+      {% csrf_token %}
+      {% if suivant %}<input type="hidden" name="suivant" value="{{ suivant.pk }}">{% endif %}
+      <input type="text" name="note" maxlength="300" placeholder="Note (facultative) : ce que montre le PDF"
+             class="border border-base-200 bg-white rounded-default px-3 py-2 w-full dark:bg-base-900 dark:border-base-700">
+      <div class="flex flex-row gap-3 flex-wrap obs-boutons">
+        {% component "unfold/components/button.html" with name="verdict" value="conforme" variant="success" icon="check_circle" submit=1 %}Conforme au PDF{% endcomponent %}
+        {% component "unfold/components/button.html" with name="verdict" value="aberrant" variant="warning" icon="report" submit=1 %}Aberrant (faute OCPV){% endcomponent %}
+        {% component "unfold/components/button.html" with name="verdict" value="lecture_fausse" variant="danger" icon="bug_report" submit=1 %}Lecture fausse{% endcomponent %}
+        {% if verdict_actuel %}
+          {% component "unfold/components/button.html" with name="verdict" value="retirer" variant="default" icon="undo" submit=1 %}Retirer le verdict{% endcomponent %}
+        {% endif %}
+        {% if suivant %}
+          {% url 'admin:pilotage_prixaverifier_change' suivant.pk as lien_suivant %}
+          {% component "unfold/components/button.html" with href=lien_suivant variant="ghost" icon="skip_next" %}Passer{% endcomponent %}
+        {% endif %}
+      </div>
+      {% component "unfold/components/text.html" with class="text-xs" %}
+        Conforme : le PDF dit bien ça et c'est crédible (il pourra déclencher une alerte).
+        Aberrant : le PDF dit bien ça, mais c'est sans doute une faute de frappe de l'OCPV.
+        Lecture fausse : notre extraction s'est trompée ; toute la semaine sera retirée jusqu'à la correction.
+      {% endcomponent %}
+    </form>
+  {% endcomponent %}
+</div>

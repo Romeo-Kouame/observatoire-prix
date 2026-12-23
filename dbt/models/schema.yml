@@ -5,6 +5,27 @@ sources:
     schema: brut
     tables: [{name: bulletins}, {name: prix}]
 
+seeds:
+  - name: verifications_prix
+    description: >
+      Verdicts rendus à la main, dans l'admin local, après lecture du PDF. Versionnés dans
+      Git : on sait qui a décidé quoi et quand. Une ligne par prix (semaine, produit, région).
+    data_tests:
+      - unique: {arguments: {column_name: "semaine_debut || ' ' || produit || ' ' || region"}}
+    columns:
+      - {name: semaine_debut, data_tests: [not_null]}
+      - {name: produit, data_tests: [not_null]}
+      - {name: region, data_tests: [not_null]}
+      - {name: prix_vu, description: prix_suivi au moment du verdict, data_tests: [not_null]}
+      - name: verdict
+        description: >
+          conforme : le PDF dit bien ça et c'est crédible. aberrant : le PDF dit bien ça,
+          mais c'est sans doute une faute de l'OCPV. lecture_fausse : notre extraction s'est
+          trompée.
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: ['conforme', 'aberrant', 'lecture_fausse']}}
+
 models:
   - name: stg_bulletins
     columns:
@@ -24,7 +45,16 @@ models:
       - {name: sha256, data_tests: [unique, not_null]}
       - name: statut
         data_tests:
-          - accepted_values: {arguments: {values: ['ok', 'erreur']}}
+          - accepted_values: {arguments: {values: ['ok', 'erreur', 'mis_de_cote']}}
+  - name: prix_a_verifier
+    description: Admin local seulement. Prix suspects ou déjà jugés.
+    columns:
+      - {name: cle, data_tests: [unique, not_null]}
+      - {name: sha256, data_tests: [not_null]}
+  - name: noms_en_attente
+    description: Admin local seulement. Noms inconnus ou « A VALIDER ».
+    columns:
+      - {name: cle, data_tests: [unique, not_null]}
   - name: dim_semaine
     columns:
       - {name: semaine_debut, data_tests: [unique, not_null]}
@@ -45,11 +75,13 @@ models:
         description: >
           Tel que publié par l'OCPV. Ce n'est pas le milieu entre min et max (vrai pour
           53 % des triplets seulement) : sans doute une moyenne des relevés de la semaine.
+      - name: verification
+        description: Verdict manuel encore valable (voir le seed verifications_prix), sinon vide.
       - name: suspect
         description: >
-          Prix à vérifier, jamais effacé : très éloigné de la médiane des autres régions,
-          ou moyen publié alors que la case min ou max est vide dans le PDF. Un prix
-          suspect ne déclenche pas d'alerte.
+          Prix douteux, jamais effacé : très éloigné de la médiane des autres régions, ou
+          moyen publié alors que la case min ou max est vide dans le PDF, sauf s'il a été
+          vérifié conforme ; ou vérifié aberrant. Un prix suspect ne déclenche pas d'alerte.
 
 unit_tests:
   - name: moyen_sans_min_suspect
@@ -58,19 +90,68 @@ unit_tests:
       (min reste vide, rien n'est inventé) mais marqué suspect.
     model: fct_prix
     given:
-      - input: ref('stg_prix')
+      - input: ref('int_prix')
         rows:
-          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: goh, type_prix: max, prix: 780}
-          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: goh, type_prix: moyen, prix: 510}
-          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: nawa, type_prix: min, prix: 300}
-          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: nawa, type_prix: max, prix: 600}
-          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: nawa, type_prix: moyen, prix: 450}
-          - {semaine_debut: 2024-01-15, produit_id: aubergine, region_id: daloa, type_prix: detail, prix: 500}
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: goh, prix_min: null, prix_max: 780, prix_moyen: 510, prix_suivi: 510, type_suivi: moyen}
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: nawa, prix_min: 300, prix_max: 600, prix_moyen: 450, prix_suivi: 450, type_suivi: moyen}
+          - {semaine_debut: 2024-01-15, produit_id: aubergine, region_id: daloa, prix_gros: 400, prix_detail: 500, prix_suivi: 500, type_suivi: detail}
+      - input: ref('int_verifications')
+        rows: []
     expect:
       rows:
         - {region_id: goh, prix_min: null, prix_suivi: 510, suspect: true}
         - {region_id: nawa, prix_min: 300, prix_suivi: 450, suspect: false}
         - {region_id: daloa, prix_min: null, prix_suivi: 500, suspect: false}
+
+  - name: verdicts_manuels
+    description: >
+      conforme lève le soupçon, aberrant l'impose, lecture_fausse retire toute la semaine
+      (règle 4), et un verdict périmé (a_jour faux) n'a aucun effet.
+    model: fct_prix
+    given:
+      - input: ref('int_prix')
+        rows:
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: goh, prix_min: null, prix_max: 780, prix_moyen: 510, prix_suivi: 510, type_suivi: moyen}
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: nawa, prix_min: 300, prix_max: 600, prix_moyen: 450, prix_suivi: 450, type_suivi: moyen}
+          - {semaine_debut: 2024-01-15, produit_id: aubergine, region_id: daloa, prix_gros: 400, prix_detail: 500, prix_suivi: 500, type_suivi: detail}
+          - {semaine_debut: 2025-05-19, produit_id: aubergine, region_id: goh, prix_min: 300, prix_max: 600, prix_moyen: 450, prix_suivi: 450, type_suivi: moyen}
+          - {semaine_debut: 2025-05-19, produit_id: tomate, region_id: nawa, prix_min: 200, prix_max: 400, prix_moyen: 300, prix_suivi: 300, type_suivi: moyen}
+      - input: ref('int_verifications')
+        rows:
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: goh, verdict: conforme, a_jour: true}
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: nawa, verdict: aberrant, a_jour: true}
+          - {semaine_debut: 2024-01-15, produit_id: aubergine, region_id: daloa, verdict: aberrant, a_jour: false}
+          - {semaine_debut: 2025-05-19, produit_id: tomate, region_id: nawa, verdict: lecture_fausse, a_jour: true}
+    expect:
+      rows:
+        - {semaine_debut: 2025-05-12, region_id: goh, verification: conforme, suspect: false}
+        - {semaine_debut: 2025-05-12, region_id: nawa, verification: aberrant, suspect: true}
+        - {semaine_debut: 2024-01-15, region_id: daloa, verification: null, suspect: false}
+
+  - name: verdict_lie_a_la_valeur_vue
+    description: >
+      Un verdict ne vaut que pour le prix vu : valeur changée par un rejeu ou slug inconnu
+      (renommage) le rendent périmé.
+    model: int_verifications
+    given:
+      - input: ref('verifications_prix')
+        rows:
+          - {semaine_debut: 2025-05-12, produit: aubergine, region: goh, prix_vu: 510, verdict: conforme}
+          - {semaine_debut: 2025-05-12, produit: aubergine, region: nawa, prix_vu: 999, verdict: aberrant}
+          - {semaine_debut: 2025-05-12, produit: ancien-nom, region: goh, prix_vu: 510, verdict: conforme}
+      - input: ref('dim_produit')
+        rows: [{produit_id: p1, slug: aubergine}]
+      - input: ref('dim_region')
+        rows: [{region_id: r1, slug: goh}, {region_id: r2, slug: nawa}]
+      - input: ref('int_prix')
+        rows:
+          - {semaine_debut: 2025-05-12, produit_id: p1, region_id: r1, prix_suivi: 510}
+          - {semaine_debut: 2025-05-12, produit_id: p1, region_id: r2, prix_suivi: 450}
+    expect:
+      rows:
+        - {produit: aubergine, region: goh, prix_actuel: 510, a_jour: true}
+        - {produit: aubergine, region: nawa, prix_actuel: 450, a_jour: false}
+        - {produit: ancien-nom, region: goh, prix_actuel: null, a_jour: false}
 
   - name: variation_et_alerte
     description: >

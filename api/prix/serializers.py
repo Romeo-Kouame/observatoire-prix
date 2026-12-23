@@ -35,14 +35,14 @@ class PrixSerializer(AvecNoms):
         model = Prix
         fields = ["semaine_debut", "produit", "produit_nom", "region", "region_nom", "ville",
                   "type_suivi", "prix_suivi", "prix_min", "prix_max", "prix_moyen",
-                  "prix_gros", "prix_detail", "suspect"]
+                  "prix_gros", "prix_detail", "suspect", "verification"]
 
 
 class IndicateurSerializer(AvecNoms):
     class Meta:
         model = Indicateur
         fields = ["semaine_debut", "produit", "produit_nom", "region", "region_nom",
-                  "type_suivi", "prix_suivi", "suspect", "prix_4_semaines_avant",
+                  "type_suivi", "prix_suivi", "suspect", "verification", "prix_4_semaines_avant",
                   "variation_4_semaines_pct", "mediane_autres_regions",
                   "ecart_autres_regions_pct", "alerte"]
 

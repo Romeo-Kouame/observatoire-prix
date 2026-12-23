@@ -1,0 +1,26 @@
+{% load unfold %}
+<div class="mt-6">
+{% component "unfold/components/card.html" with title="Journal" %}
+  <pre id="obs-journal" class="obs-journal text-important">{{ original.journal }}</pre>
+{% endcomponent %}
+</div>
+{% if original.statut == "en_cours" %}
+<script>
+  // Relit le journal toutes les 2 secondes tant que la commande tourne.
+  (function () {
+    const zone = document.getElementById("obs-journal");
+    const url = "{% url 'admin:pilotage_journal' original.pk %}";
+    async function relire() {
+      const enBas = zone.scrollTop + zone.clientHeight >= zone.scrollHeight - 20;
+      const reponse = await fetch(url, {headers: {"Accept": "application/json"}});
+      if (!reponse.ok) return setTimeout(relire, 5000);
+      const d = await reponse.json();
+      zone.textContent = d.journal;
+      if (enBas) zone.scrollTop = zone.scrollHeight;
+      if (d.fini) window.location.reload(); else setTimeout(relire, 2000);
+    }
+    zone.scrollTop = zone.scrollHeight;
+    setTimeout(relire, 2000);
+  })();
+</script>
+{% endif %}

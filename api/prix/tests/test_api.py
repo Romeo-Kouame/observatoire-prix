@@ -34,12 +34,12 @@ def test_historique_conforme_a_la_base(client, sql):
         from analytique.fct_prix f join analytique.dim_produit p using (produit_id)
         join analytique.dim_region r using (region_id)
         group by 1, 2, 3, 4 order by count(*) desc, 1, 2 limit 1""")[0]
-    attendu = sql("""select semaine_debut, prix_suivi, type_suivi, suspect
+    attendu = sql("""select semaine_debut, prix_suivi, type_suivi, suspect, verification
                      from analytique.fct_prix where produit_id = %s and region_id = %s
                      order by semaine_debut""", produit, region)
     d = lire(client, f"/prix/?produit={slug_p}&region={slug_r}&taille=5000")
     obtenu = [(date.fromisoformat(p["semaine_debut"]), p["prix_suivi"], p["type_suivi"],
-               p["suspect"]) for p in d["resultats"]]
+               p["suspect"], p["verification"]) for p in d["resultats"]]
     assert obtenu == attendu
 
 
@@ -124,7 +124,7 @@ def test_alertes_par_defaut_derniere_semaine(client, sql):
 
 def test_sante(client, sql):
     charges, ecartes, derniere = sql("""
-        select count(*) filter (where statut = 'ok'), count(*) filter (where statut = 'erreur'),
+        select count(*) filter (where statut = 'ok'), count(*) filter (where statut <> 'ok'),
                max(semaine_fin) filter (where statut = 'ok') from analytique.etat_bulletins""")[0]
     d = lire(client, "/sante/")
     assert (d["bulletins_charges"], d["bulletins_ecartes"]) == (charges, ecartes)
@@ -146,6 +146,11 @@ def test_adresse_inconnue_en_json(client):
     assert "docs" in client.get("/nimporte/").json()["detail"]
 
 
+def test_admin_absent_de_l_api_publique(client):
+    """L'admin n'existe que dans config.settings_admin, jamais déployé."""
+    assert client.get("/admin/").status_code == 404
+
+
 def test_documentation(client):
     assert client.get(f"{V1}/schema/").status_code == 200
     assert client.get(f"{V1}/docs/").status_code == 200
@@ -162,6 +167,8 @@ def test_limite_de_requetes(client):
     "create table analytique.intrus (x int)",
     "select count(*) from brut.prix",
     "select count(*) from brut.bulletins",
+    "select count(*) from analytique.prix_a_verifier",
+    "select count(*) from analytique.noms_en_attente",
 ])
 def test_role_api_en_lecture_seule(requete):
     """Défense en profondeur : même une faille dans le code de l'API ne pourrait rien

@@ -3,6 +3,7 @@
 with calcul as (
     select
         f.semaine_debut, f.produit_id, f.region_id, f.type_suivi, f.prix_suivi, f.suspect,
+        f.verification,
         a.prix_suivi as prix_4_semaines_avant,
         a.suspect    as avant_suspect,
         autres.mediane as mediane_autres_regions
@@ -23,7 +24,7 @@ with calcul as (
     where f.prix_suivi is not null
 )
 select
-    semaine_debut, produit_id, region_id, type_suivi, prix_suivi, suspect,
+    semaine_debut, produit_id, region_id, type_suivi, prix_suivi, suspect, verification,
     prix_4_semaines_avant,
     round(100.0 * (prix_suivi - prix_4_semaines_avant) / prix_4_semaines_avant, 1)
         as variation_4_semaines_pct,

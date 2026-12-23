@@ -64,6 +64,7 @@ class Prix(models.Model):
     prix_detail = models.IntegerField(null=True)
     prix_suivi = models.IntegerField(null=True)
     type_suivi = models.TextField(null=True)
+    verification = models.TextField(null=True)
     suspect = models.BooleanField()
 
     class Meta:
@@ -79,6 +80,7 @@ class Indicateur(models.Model):
     region = models.ForeignKey(Region, models.DO_NOTHING, db_column="region_id")
     type_suivi = models.TextField()
     prix_suivi = models.IntegerField()
+    verification = models.TextField(null=True)
     suspect = models.BooleanField()
     prix_4_semaines_avant = models.IntegerField(null=True)
     variation_4_semaines_pct = models.DecimalField(max_digits=10, decimal_places=1, null=True)
@@ -92,7 +94,8 @@ class Indicateur(models.Model):
 
 
 class EtatBulletin(models.Model):
-    """Un bulletin reçu, chargé (ok) ou écarté (erreur)."""
+    """Un bulletin reçu : chargé (ok), écarté à l'ingestion (erreur) ou retiré après la
+    découverte d'un prix mal lu (mis_de_cote)."""
     sha256 = models.TextField(primary_key=True)
     semaine_debut = models.DateField(null=True)
     semaine_fin = models.DateField(null=True)

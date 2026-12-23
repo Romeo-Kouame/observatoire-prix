@@ -39,7 +39,8 @@ Relancer ces commandes ne crée aucun doublon : seuls les nouveaux bulletins son
 | `python -m ingestion importer DOSSIER` | charge des PDF déjà téléchargés |
 | `python -m ingestion rejouer` | relit les PDF stockés, après une correction du code |
 | `pytest tests` | tests de l'ingestion |
-| `pytest api` | tests de l'API, après `dbt build` (ils lisent les tables construites) |
+| `pytest api/prix` | tests de l'API, après `dbt build` (ils lisent les tables construites) |
+| `pytest api/pilotage` | tests de l'admin local, après `dbt build` |
 | `python api/manage.py runserver` | API sur http://localhost:8000/api/v1/ |
 
 Sans réseau : `python -m tests.repliques demo_pdf`, puis `python -m ingestion importer demo_pdf`.
@@ -68,6 +69,27 @@ Chaque réponse porte la source et l'avertissement « nos calculs, pas des chiff
 `prix_comparables` à 0 signifie que le bulletin d'il y a 4 semaines manque : l'absence d'alerte
 ne dit alors rien. C'est le cas de la semaine du 7 décembre 2026.
 
+## Admin local (vérifications et lancements)
+
+Une interface pour tout piloter sans terminal, **sur votre poste seulement** (jamais déployée) :
+
+```bash
+python api/manage.py migrate --settings=config.settings_admin          # une fois
+python api/manage.py createsuperuser --settings=config.settings_admin  # une fois
+python api/manage.py runserver --settings=config.settings_admin        # http://127.0.0.1:8000/
+```
+
+- **Tableau de bord** : dernier bulletin, bulletins écartés, prix et noms à vérifier, alertes de
+  la semaine, et quatre boutons (mettre à jour, reconstruire les tables, rejouer les PDF, lancer
+  les tests). Une seule commande à la fois, journal en direct, historique des lancements.
+- **Prix suspects** : extrait du PDF avec la case encadrée, puis un verdict (`conforme`,
+  `aberrant`, `lecture_fausse`) écrit dans `dbt/seeds/verifications_prix.csv`.
+- **Noms en attente** : la page du PDF où le nom apparaît, puis le nom retenu, écrit dans
+  `dbt/seeds/noms_*.csv`.
+
+Les décisions vont dans les CSV, pas en base : relire `git diff dbt/seeds`, reconstruire, puis
+commiter. Les comptes et l'historique des lancements restent dans `api/admin_local.sqlite3`.
+
 ## Choix techniques
 
 - **Position plutôt que rang.** Dans le texte brut du PDF, les cases vides disparaissent. Chaque
@@ -83,6 +105,12 @@ ne dit alors rien. C'est le cas de la semaine du 7 décembre 2026.
 - **Un rôle PostgreSQL en lecture seule pour l'API** (`api_lecture`), à qui dbt donne le droit
   `select` sur les tables à chaque construction. Même une faille dans l'API ne pourrait ni écrire,
   ni lire le schéma `brut`. Un test le vérifie.
+- **Admin Django avec le thème Unfold, en local seulement.** Ses réglages sont à part
+  (`config.settings_admin`) et la production ne les charge jamais. Il lit les tables dbt avec le
+  rôle propriétaire (il faut les PDF de `brut`) mais n'écrit jamais en base : ses décisions vont
+  dans les CSV versionnés, comme les noms. Django refuse les clés composées dans l'admin, d'où
+  deux petites tables dbt à clé simple (`prix_a_verifier`, `noms_en_attente`), sans droit pour
+  le rôle de l'API.
 - **Slugs lisibles dans les adresses** (`/prix/?produit=riz-local-blanchi`), uniques et testés par dbt.
 - **Mesuré en local** sur le produit le plus fourni (2 195 prix) : historique complet en 134 ms
   (médiane) en JSON, 203 ms en CSV. Pas d'index ajouté, ce n'est pas nécessaire à ce volume.
@@ -116,6 +144,11 @@ ne dit alors rien. C'est le cas de la semaine du 7 décembre 2026.
 - Des semaines manquent sur le portail : la variation reste alors vide.
 - Un prix `suspect` est très éloigné des autres régions, ou c'est un moyen publié alors que la
   case min (ou max) est vide dans le PDF. Il peut être faux ou bien réel ; il n'est jamais effacé.
+  Après lecture du PDF, un verdict est noté dans `dbt/seeds/verifications_prix.csv` :
+  `conforme` (il redevient normal et peut déclencher une alerte), `aberrant` (il reste suspect)
+  ou `lecture_fausse` (toute la semaine est retirée jusqu'à la correction de l'extraction, comme
+  un bulletin en erreur). Un verdict ne vaut que pour la valeur vue : si un rejeu change le prix,
+  il tombe et un test le signale.
 - Si un test dbt bloquant échoue sur `fct_prix`, les indicateurs ne sont pas recalculés, mais
   `fct_prix` contient déjà les nouvelles données : à vérifier avant usage.
 

@@ -13,6 +13,15 @@ on-run-end:
 models:
   observatoire:
     staging: {+materialized: view}
+    intermediate: {+materialized: view}
+    # Tables de l'admin local : aucun droit pour api_lecture, l'API ne les voit pas.
+    admin: {+materialized: table}
     marts:
       +materialized: table
       +grants: {select: [api_lecture]}
+seeds:
+  observatoire:
+    # Verdicts rendus dans l'admin local ; le fichier peut être vide, d'où les types.
+    verifications_prix:
+      +column_types: {semaine_debut: date, produit: text, region: text, prix_vu: integer,
+                      verdict: text, note: text, verifie_le: date}
