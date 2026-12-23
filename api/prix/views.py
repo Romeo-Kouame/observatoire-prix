@@ -1,4 +1,4 @@
-from django.db.models import Count, Max, Q
+from django.db.models import Count, F, Max, Q
 from django.utils import timezone
 from django.utils.cache import patch_cache_control
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
@@ -9,12 +9,13 @@ from rest_framework.response import Response
 from rest_framework.reverse import reverse
 from rest_framework.views import APIView
 
-from .models import EtatBulletin, Indicateur, Prix, Produit, Region, Semaine
+from .models import EtatBulletin, Indicateur, Prix, Produit, Region, Semaine, Tendance
 from .pagination import AVERTISSEMENT, SOURCE, enveloppe
 from .rendus import CSVRenderer
 from .serializers import (FiltresAlertes, FiltresComparaison, FiltresPrix,
-                          IndicateurSerializer, PrixSerializer, ProduitSerializer,
-                          RegionSerializer, SanteSerializer, SemaineSerializer)
+                          FiltresTendances, IndicateurSerializer, PrixSerializer,
+                          ProduitSerializer, RegionSerializer, SanteSerializer,
+                          SemaineSerializer, TendanceSerializer)
 
 # Au-delà, l'export pèserait plusieurs Mo pour un hébergement gratuit : on demande de filtrer.
 # L'historique complet d'un produit (≈ 5 000 lignes) passe largement.
@@ -52,8 +53,8 @@ def schema_semaine(nom, **autres):
 class Racine(APIView):
     @extend_schema(exclude=True)
     def get(self, request):
-        noms = ["produits", "regions", "semaines", "prix", "comparaison", "alertes", "sante",
-                "docs"]
+        noms = ["produits", "regions", "semaines", "prix", "comparaison", "alertes",
+                "tendances", "sante", "docs"]
         return Response({"liens": {n: reverse(n, request=request) for n in noms},
                          "source": SOURCE, "avertissement": AVERTISSEMENT})
 
@@ -156,6 +157,37 @@ class Alertes(APIView):
         lignes = lignes.order_by("-variation_4_semaines_pct", "produit__produit",
                                  "region__region")
         return reponse_semaine(semaine, lignes, prix_comparables=comparables)
+
+
+class Tendances(APIView):
+    """Vue nationale : médiane des régions et variation sur 4 semaines (médiane des
+    variations région par région). Sans produit : tous les produits d'une semaine, des plus
+    fortes hausses aux plus fortes baisses. Avec un produit : tout son historique."""
+
+    @extend_schema(parameters=[FiltresTendances], responses=inline_serializer("Tendances", {
+        "semaine": serializers.DateField(allow_null=True),
+        "produit": serializers.CharField(allow_null=True),
+        "source": serializers.CharField(),
+        "avertissement": serializers.CharField(),
+        "resultats": TendanceSerializer(many=True),
+    }))
+    def get(self, request):
+        f = lire(FiltresTendances, request)
+        lignes = Tendance.objects.select_related("produit")
+        produit = f.get("produit")
+        if produit:
+            lignes = lignes.filter(produit=produit)
+        semaine = f.get("semaine")
+        if semaine or not produit:
+            semaine = semaine or Tendance.objects.aggregate(m=Max("semaine_debut"))["m"]
+            lignes = lignes.filter(semaine_debut=semaine)
+        if produit and not f.get("semaine"):
+            lignes = lignes.order_by("semaine_debut")
+        else:
+            lignes = lignes.order_by(F("variation_4_semaines_pct").desc(nulls_last=True),
+                                     "produit__produit")
+        return Response(enveloppe(TendanceSerializer(lignes, many=True).data,
+                                  semaine=semaine, produit=produit.slug if produit else None))
 
 
 class Sante(APIView):

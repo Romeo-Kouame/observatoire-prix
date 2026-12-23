@@ -33,5 +33,8 @@ select
         as ecart_autres_regions_pct,
     coalesce(not suspect and not avant_suspect
         and 100.0 * (prix_suivi - prix_4_semaines_avant) / prix_4_semaines_avant
-            >= {{ var('seuil_alerte_pct') }}, false) as alerte
+            >= {{ var('seuil_alerte_pct') }}, false) as alerte,
+    -- Variation fiable : les deux prix existent et aucun n'est suspect.
+    coalesce(not suspect and not avant_suspect and prix_4_semaines_avant is not null, false)
+        as comparable
 from calcul

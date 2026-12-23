@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Indicateur, Prix, Produit, Region, Semaine
+from .models import Indicateur, Prix, Produit, Region, Semaine, Tendance
 
 
 class ProduitSerializer(serializers.ModelSerializer):
@@ -47,6 +47,19 @@ class IndicateurSerializer(AvecNoms):
                   "ecart_autres_regions_pct", "alerte"]
 
 
+class TendanceSerializer(serializers.ModelSerializer):
+    produit = serializers.SlugRelatedField(slug_field="slug", read_only=True)
+    produit_nom = serializers.CharField(source="produit.produit", read_only=True)
+    categorie = serializers.CharField(source="produit.categorie", read_only=True)
+
+    class Meta:
+        model = Tendance
+        fields = ["semaine_debut", "produit", "produit_nom", "categorie", "type_suivi",
+                  "nb_regions", "prix_median", "prix_min_regions", "prix_max_regions",
+                  "nb_regions_comparables", "variation_4_semaines_pct",
+                  "nb_alertes_regionales", "alerte"]
+
+
 class SanteSerializer(serializers.Serializer):
     statut = serializers.ChoiceField(["a_jour", "en_retard", "vide"])
     derniere_semaine_chargee = serializers.DateField(allow_null=True)
@@ -83,3 +96,10 @@ class FiltresAlertes(serializers.Serializer):
     semaine = serializers.DateField(required=False,
                                     help_text="Lundi de la semaine ; par défaut la dernière")
 
+
+class FiltresTendances(serializers.Serializer):
+    produit = serializers.SlugRelatedField(
+        slug_field="slug", queryset=Produit.objects.all(), required=False,
+        help_text="Avec un produit : tout son historique (courbe). Sans : une semaine.")
+    semaine = serializers.DateField(required=False,
+                                    help_text="Lundi de la semaine ; par défaut la dernière")

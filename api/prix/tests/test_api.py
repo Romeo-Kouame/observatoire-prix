@@ -61,7 +61,8 @@ def test_filtre_par_periode(client, sql):
 
 @pytest.mark.parametrize("url", [
     "/prix/?produit=inconnu", "/prix/?region=inconnue", "/prix/?du=hier",
-    "/prix/?du=2026-02-01&au=2026-01-01", "/comparaison/", "/alertes/?semaine=31-12-2025"])
+    "/prix/?du=2026-02-01&au=2026-01-01", "/comparaison/", "/alertes/?semaine=31-12-2025",
+    "/tendances/?produit=inconnu", "/tendances/?semaine=demain"])
 def test_parametre_invalide_400(client, url):
     lire(client, url, 400)
 
@@ -120,6 +121,43 @@ def test_alertes_de_la_semaine(client, sql):
 def test_alertes_par_defaut_derniere_semaine(client, sql):
     derniere = sql("select max(semaine_debut) from analytique.indicateurs_hebdo")[0][0]
     assert lire(client, "/alertes/")["semaine"] == derniere.isoformat()
+
+
+def test_tendances_de_la_derniere_semaine(client, sql):
+    semaine = sql("select max(semaine_debut) from analytique.tendances_nationales")[0][0]
+    attendu = sql("""select p.slug, t.variation_4_semaines_pct, t.alerte
+                     from analytique.tendances_nationales t
+                     join analytique.dim_produit p using (produit_id)
+                     where semaine_debut = %s
+                     order by t.variation_4_semaines_pct desc nulls last, p.produit""", semaine)
+    d = lire(client, "/tendances/")
+    assert d["semaine"] == semaine.isoformat() and d["produit"] is None
+    obtenu = [(l["produit"], l["variation_4_semaines_pct"], l["alerte"]) for l in d["resultats"]]
+    assert obtenu == [(s, None if v is None else float(v), a) for s, v, a in attendu]
+
+
+def test_tendances_historique_d_un_produit(client, sql):
+    slug, = sql("""select p.slug from analytique.tendances_nationales t
+                   join analytique.dim_produit p using (produit_id)
+                   group by 1 order by count(*) desc, 1 limit 1""")[0]
+    attendu = sql("""select semaine_debut, prix_median, type_suivi
+                     from analytique.tendances_nationales t
+                     join analytique.dim_produit p using (produit_id)
+                     where p.slug = %s order by semaine_debut""", slug)
+    d = lire(client, f"/tendances/?produit={slug}")
+    assert d["semaine"] is None and d["produit"] == slug
+    assert [(date.fromisoformat(l["semaine_debut"]), l["prix_median"], l["type_suivi"])
+            for l in d["resultats"]] == attendu
+
+
+def test_cors_seulement_pour_le_site(client, settings):
+    site = "http://localhost:3000"
+    r = client.get(f"{V1}/regions/", headers={"origin": site})
+    assert r["Access-Control-Allow-Origin"] == site and "Origin" in r["Vary"]
+    autre = client.get(f"{V1}/regions/", headers={"origin": "https://ailleurs.example"})
+    assert not autre.has_header("Access-Control-Allow-Origin")
+    erreur = client.get(f"{V1}/prix/?produit=inconnu", headers={"origin": site})
+    assert erreur["Access-Control-Allow-Origin"] == site  # le site peut lire l'erreur
 
 
 def test_sante(client, sql):

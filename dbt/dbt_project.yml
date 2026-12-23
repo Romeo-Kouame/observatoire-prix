@@ -4,7 +4,9 @@ profile: observatoire
 flags:
   send_anonymous_usage_stats: false
 vars:
-  seuil_alerte_pct: 25     # hausse sur 4 semaines qui déclenche une alerte
+  seuil_alerte_pct: 25     # hausse sur 4 semaines qui déclenche une alerte régionale
+  seuil_alerte_national_pct: 15  # hausse de la variation médiane des régions (accueil du site)
+  min_regions_tendance: 5  # régions comparables nécessaires pour une tendance nationale
   facteur_suspect: 3       # prix 3 fois au-dessus ou en dessous de la médiane des régions
 # api_lecture : rôle PostgreSQL de l'API, en lecture seule sur les tables marts.
 # Les droits sont reposés à chaque construction, car une table recréée perd les siens.

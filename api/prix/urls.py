@@ -10,5 +10,6 @@ urlpatterns = [
     path("prix/", views.ListePrix.as_view(), name="prix"),
     path("comparaison/", views.Comparaison.as_view(), name="comparaison"),
     path("alertes/", views.Alertes.as_view(), name="alertes"),
+    path("tendances/", views.Tendances.as_view(), name="tendances"),
     path("sante/", views.Sante.as_view(), name="sante"),
 ]

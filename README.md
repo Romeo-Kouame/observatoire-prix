@@ -62,10 +62,22 @@ Lecture seule, sans compte, en JSON. Documentation interactive : `/api/v1/docs/`
 | `/api/v1/produits/`, `/regions/`, `/semaines/` | listes de référence ; le slug sert de filtre |
 | `/api/v1/prix/?produit=&region=&du=&au=` | historique paginé (`page`, `taille` ≤ 5 000) ; `&format=csv` pour un export |
 | `/api/v1/comparaison/?produit=&semaine=` | toutes les régions pour une semaine, du moins cher au plus cher |
-| `/api/v1/alertes/?semaine=` | hausses d'au moins 25 % sur 4 semaines, et `prix_comparables` |
+| `/api/v1/alertes/?semaine=` | alertes régionales : hausses d'au moins 25 % sur 4 semaines, et `prix_comparables` |
+| `/api/v1/tendances/?semaine=` ou `?produit=` | vue nationale : tous les produits d'une semaine, ou l'historique d'un produit |
 | `/api/v1/sante/` | fraîcheur : `en_retard` si aucun bulletin depuis plus de 21 jours |
 
 Chaque réponse porte la source et l'avertissement « nos calculs, pas des chiffres officiels ».
+
+Deux niveaux d'alerte, tous deux calculés par ce projet :
+- **régionale** : un prix en hausse d'au moins 25 % sur 4 semaines dans une région (environ 60
+  par semaine, trop pour une page d'accueil) ;
+- **nationale** : la médiane des variations région par région atteint +15 %, sur au moins 5
+  régions comparables (environ 2 produits par semaine, aucun certaines semaines). On ne compare
+  pas deux médianes, car le nombre de régions change d'un bulletin à l'autre : une région chère
+  absente il y a 4 semaines créerait une fausse hausse.
+
+Le site public peut appeler l'API depuis le navigateur : son adresse se règle dans la variable
+`API_ORIGINES` (par défaut `http://localhost:3000`).
 `prix_comparables` à 0 signifie que le bulletin d'il y a 4 semaines manque : l'absence d'alerte
 ne dit alors rien. C'est le cas de la semaine du 7 décembre 2026.
 

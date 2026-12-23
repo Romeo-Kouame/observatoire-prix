@@ -46,6 +46,20 @@ models:
       - name: statut
         data_tests:
           - accepted_values: {arguments: {values: ['ok', 'erreur', 'mis_de_cote']}}
+  - name: tendances_nationales
+    description: >
+      Une ligne par semaine et produit : médiane des régions et variation sur 4 semaines
+      (médiane des variations régionales). Calculs du projet, pas des chiffres officiels.
+    data_tests:
+      - unique: {arguments: {column_name: "semaine_debut || ' ' || produit_id"}}
+    columns:
+      - name: produit_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_produit'), field: produit_id}}
+      - {name: type_suivi, data_tests: [not_null]}
+      - name: alerte
+        description: Variation médiane d'au moins 15 % sur 4 semaines, sur 5 régions ou plus.
   - name: prix_a_verifier
     description: Admin local seulement. Prix suspects ou déjà jugés.
     columns:
@@ -179,3 +193,30 @@ unit_tests:
         - {semaine_debut: 2026-12-07, region_id: b, variation_4_semaines_pct: null, mediane_autres_regions: 600, alerte: false}
         - {semaine_debut: 2026-12-07, region_id: c, variation_4_semaines_pct: 900.0, mediane_autres_regions: 500, alerte: false}
         - {semaine_debut: 2026-12-07, region_id: d, variation_4_semaines_pct: null, mediane_autres_regions: 500, alerte: false}
+
+  - name: tendance_par_variations_regionales
+    description: >
+      La tendance nationale est la médiane des variations région par région : une région
+      chère absente il y a 4 semaines ne crée pas de fausse hausse. Les prix suspects sont
+      exclus, et sous 5 régions comparables il n'y a pas de tendance.
+    model: tendances_nationales
+    given:
+      - input: ref('fct_prix')
+        rows:
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: a, type_suivi: moyen, prix_suivi: 400, suspect: false}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: b, type_suivi: moyen, prix_suivi: 500, suspect: false}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: c, type_suivi: moyen, prix_suivi: 9000, suspect: true}
+          - {semaine_debut: 2026-12-07, produit_id: mil, region_id: a, type_suivi: moyen, prix_suivi: 300, suspect: false}
+      - input: ref('indicateurs_hebdo')
+        rows:
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: a, type_suivi: moyen, variation_4_semaines_pct: 10, alerte: false, comparable: true}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: b, type_suivi: moyen, variation_4_semaines_pct: 15, alerte: false, comparable: true}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: d, type_suivi: moyen, variation_4_semaines_pct: 20, alerte: false, comparable: true}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: e, type_suivi: moyen, variation_4_semaines_pct: 30, alerte: true, comparable: true}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: f, type_suivi: moyen, variation_4_semaines_pct: 40, alerte: true, comparable: true}
+          - {semaine_debut: 2026-12-07, produit_id: riz, region_id: c, type_suivi: moyen, variation_4_semaines_pct: 900, alerte: false, comparable: false}
+          - {semaine_debut: 2026-12-07, produit_id: mil, region_id: a, type_suivi: moyen, variation_4_semaines_pct: 50, alerte: true, comparable: true}
+    expect:
+      rows:
+        - {produit_id: riz, nb_regions: 2, prix_median: 450, nb_regions_comparables: 5, variation_4_semaines_pct: 20.0, nb_alertes_regionales: 2, alerte: true}
+        - {produit_id: mil, nb_regions: 1, prix_median: 300, nb_regions_comparables: 1, variation_4_semaines_pct: null, nb_alertes_regionales: 1, alerte: false}

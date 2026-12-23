@@ -7,11 +7,14 @@ DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 # production elle vient quand même de l'environnement.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-seulement-pas-un-secret")
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+# Sites autorisés à appeler l'API depuis le navigateur (CORS).
+API_ORIGINES = os.environ.get("API_ORIGINES", "http://localhost:3000").split(",")
 
 INSTALLED_APPS = ["rest_framework", "drf_spectacular", "prix"]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "prix.middleware.CorsLecture",  # tôt : les erreurs aussi doivent être lisibles par le site
     "django.middleware.common.CommonMiddleware",
     "django.middleware.http.ConditionalGetMiddleware",
     "prix.middleware.CacheControle",

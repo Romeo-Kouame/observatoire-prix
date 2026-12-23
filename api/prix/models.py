@@ -93,6 +93,26 @@ class Indicateur(models.Model):
         db_table = table("indicateurs_hebdo")
 
 
+class Tendance(models.Model):
+    """Vue nationale d'un produit pour une semaine (tendances_nationales)."""
+    pk = models.CompositePrimaryKey("semaine_debut", "produit_id")
+    semaine_debut = models.DateField()
+    produit = models.ForeignKey(Produit, models.DO_NOTHING, db_column="produit_id")
+    type_suivi = models.TextField()
+    nb_regions = models.IntegerField()
+    prix_median = models.IntegerField()
+    prix_min_regions = models.IntegerField()
+    prix_max_regions = models.IntegerField()
+    nb_regions_comparables = models.IntegerField()
+    variation_4_semaines_pct = models.DecimalField(max_digits=10, decimal_places=1, null=True)
+    nb_alertes_regionales = models.IntegerField()
+    alerte = models.BooleanField()
+
+    class Meta:
+        managed = False
+        db_table = table("tendances_nationales")
+
+
 class EtatBulletin(models.Model):
     """Un bulletin reçu : chargé (ok), écarté à l'ingestion (erreur) ou retiré après la
     découverte d'un prix mal lu (mis_de_cote)."""
