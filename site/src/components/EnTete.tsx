@@ -6,7 +6,8 @@ import { NavLiens, NavPrincipale } from "./NavPrincipale";
 
 export function EnTete() {
   return (
-    <header className="border-b border-filet">
+    // Nommé pour rester immobile pendant les transitions entre pages (globals.css).
+    <header className="border-b border-filet" style={{ viewTransitionName: "en-tete" }}>
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-4 sm:px-8">
         <Link href="/" className="flex items-center gap-3 text-encre">
           <Logo />

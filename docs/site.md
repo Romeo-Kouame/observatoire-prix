@@ -187,6 +187,9 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
 | « Rejouer » (barres des régions) | Une semaine toutes les 350 ms : chaque région glisse vers son nouveau rang, chaque barre s'étire vers son nouveau prix, le trait de médiane se déplace | On voit qui double qui et quand la médiane bouge. Seulement les semaines du même format : les deux séries ne se suivent jamais |
 | Sections | Apparaissent en entrant à l'écran | Guide la lecture vers le bas |
 | Survol | Fond léger, flèche qui avance de 6 px | Montre qu'on peut cliquer |
+| Changement de page | L'ancienne page s'efface (150 ms), puis la nouvelle apparaît (210 ms). L'en-tête ne bouge pas | On reste dans le même carnet : seul le contenu change |
+| Semaine précédente ou suivante | La page glisse de 50 px dans le sens du temps, la barre des semaines reste en place | Le sens du glissement dit si l'on recule ou si l'on avance |
+| Nom d'un produit → sa page | Le nom cliqué vole jusqu'au titre de la page | L'œil ne perd pas ce qu'il a choisi |
 
 - **Courbe** : expo-out, `cubic-bezier(.16, 1, .3, 1)`. Départ rapide et arrivée douce, ce qui
   donne une impression de précision.
@@ -224,6 +227,32 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
   fragile). Avec « Réduire les animations », les semaines défilent sans glissement. Rien ne se
   joue au chargement : sur la page produit en ligne, score médian 82 et blocage 542 ms sur 9
   passages, contre 85 et 444 ms sur 7 avant, un écart dans le bruit de la mesure (JS +1 Ko).
+- **Transitions entre pages** : API View Transitions du navigateur, déclenchée par React
+  (`<ViewTransition>`) et par Next.js (`transitionTypes` sur les liens de semaine). Le navigateur
+  photographie l'ancienne et la nouvelle page, puis n'anime que ces images.
+  - React ne nomme qu'un repère d'un pixel par page, et l'animation porte sur la racine, dont le
+    navigateur ne photographie que la partie visible. Envelopper toute la page obligeait Chrome à
+    la photographier en entier : sur un changement de semaine (processeur ralenti 4 fois,
+    9 passages), le fil principal travaillait 2,0 s, contre 0,9 s sans transition. Avec la
+    racine : 1,6 s contre 0,7 s. Le reste vient de Chrome lui-même : deux recalculs du style de
+    toute la page, au début et à la fin de chaque transition. Mesures très bruitées sur ce PC.
+  - React annule l'animation de la racine, sauf si `<html>` porte un nom de transition posé à la
+    main : d'où `view-transition-name: root` dans le layout.
+  - Le titre ne vole que si la page produit est déjà chargée au moment du clic. Les liens de
+    produit la préchargent en entier au survol, au toucher ou au focus (~26 Ko compressés), et
+    seulement son squelette sinon (~3 Ko) : tout précharger coûterait ~800 Ko sur l'accueil. En
+    ligne, le titre vole 8 fois sur 8 après 300 ms de survol, 7 sur 8 après 150 ms, 2 sur 8 sans
+    survol. Sinon, le nom suit le fondu et le titre garde son entrée habituelle.
+  - En changeant de semaine, la nouvelle semaine ne rejoue pas son entrée (titre, chiffres,
+    graphiques) : le glissement suffit, deux mouvements pour un clic seraient de trop.
+  - Retour arrière du navigateur : pas d'animation (Next.js ne la déclenche pas). Avec « Réduire
+    les animations », le changement de page est instantané.
+  - Chargement des pages : ancien et nouveau code servis côte à côte en local, Lighthouse en
+    alternance, 4 passages chacun. Accueil : 67 à 89 avant, 81 à 94 après. Page produit : 72 à 77
+    avant, 61 à 85 après. JS +0,8 Ko. Aucun recul mesurable.
+  - Piège de mesure : sur ce PC, un Chrome piloté par script (Puppeteer, Lighthouse) se fige au
+    milieu d'une transition quand il utilise la carte graphique, même sur une page vide. Les
+    mesures de transition sont donc faites avec `--disable-gpu`.
 
 ## 6. Règles pour les graphiques
 

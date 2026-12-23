@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { TransitionPage } from "@/components/TransitionPage";
 import { SqueletteSemaine } from "@/components/accueil/SqueletteSemaine";
 import { VueSemaine } from "@/components/accueil/VueSemaine";
 import { chargerSemaine, lireCalendrierSemaines } from "@/lib/accueil";
@@ -40,8 +41,10 @@ async function Contenu({ params }: { params: PageProps<"/semaines/[date]">["para
 
 export default function PageSemaine(props: PageProps<"/semaines/[date]">) {
   return (
-    <Suspense fallback={<SqueletteSemaine />}>
-      <Contenu params={props.params} />
-    </Suspense>
+    <TransitionPage>
+      <Suspense fallback={<SqueletteSemaine />}>
+        <Contenu params={props.params} />
+      </Suspense>
+    </TransitionPage>
   );
 }

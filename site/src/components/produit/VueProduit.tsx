@@ -1,4 +1,5 @@
 import { FilAriane } from "@/components/FilAriane";
+import { TitreProduit } from "@/components/TitreEnVol";
 import { TableauDeplie } from "@/components/accueil/TableauDeplie";
 import { LIBELLE_FORMAT, type DonneesProduit } from "@/lib/donnees-produit";
 import { dateLongue, nombre, pct } from "@/lib/format";
@@ -139,9 +140,7 @@ export function VueProduit({ d }: { d: DonneesProduit }) {
           <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-5">
             <p className="surtitre apparait">{d.categorie}</p>
             <h1 className="font-titre text-[clamp(44px,6vw,84px)] leading-[0.96] font-bold tracking-[-0.035em] text-balance">
-              <span className="ligne-masquee">
-                <span>{d.nom}</span>
-              </span>
+              <TitreProduit slug={d.slug} nom={d.nom} />
             </h1>
           </div>
           {/* Le chapô s'affiche sans fondu, comme sur l'accueil : selon l'écran, il peut être le

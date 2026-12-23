@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { EnTete } from "@/components/EnTete";
 import { PiedDePage } from "@/components/PiedDePage";
+import { SuiviTitreEnVol } from "@/components/TitreEnVol";
 import { INDEXABLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -35,7 +36,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" suppressHydrationWarning className={`${titre.variable} ${texte.variable}`}>
+    // Nom de transition posé à la main sur la racine : sans lui, React annule l'animation de la
+    // page entière pendant une navigation (voir TransitionPage.tsx).
+    <html
+      lang="fr"
+      suppressHydrationWarning
+      className={`${titre.variable} ${texte.variable}`}
+      style={{ viewTransitionName: "root" }}
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_THEME }} />
       </head>
@@ -48,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <PiedDePage />
+        <SuiviTitreEnVol />
       </body>
     </html>
   );

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useMemo, useState } from "react";
+import { LienProduit } from "@/components/LienProduit";
 import { cleRecherche, nombre, pct } from "@/lib/format";
 import { SEUIL_NATIONAL } from "@/lib/seuils";
 import { useParametre } from "@/lib/useAdresse";
@@ -90,18 +90,18 @@ export function ListeProduits({ liste }: { liste: LigneProduit[] }) {
               <ul>
                 {produits.map((p) => (
                   <li key={p.slug} className="border-b border-filet">
-                    <Link
-                      href={`/produits/${p.slug}`}
+                    <LienProduit
+                      slug={p.slug}
                       className="grid min-h-12 grid-cols-[1fr_auto_auto] items-center gap-x-4 px-1 py-2 transition-colors hover:bg-voile"
                     >
-                      <span className="font-medium">{p.nom}</span>
+                      <span data-nom-produit className="justify-self-start font-medium">{p.nom}</span>
                       <span className="text-sm whitespace-nowrap text-encre-2 tabular-nums">
                         {p.prix === null ? "—" : `${nombre(p.prix)}\u202fF/kg`}
                       </span>
                       <span className={`w-[4.5em] text-right text-sm whitespace-nowrap tabular-nums ${COULEUR(p.variation)}`}>
                         {p.variation === null ? "—" : pct(p.variation)}
                       </span>
-                    </Link>
+                    </LienProduit>
                   </li>
                 ))}
               </ul>

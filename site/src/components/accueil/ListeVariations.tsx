@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienProduit } from "@/components/LienProduit";
 import type { Tendance } from "@/lib/api";
 import { echelle, essaim } from "@/lib/graphique";
 import { nombre, pct } from "@/lib/format";
@@ -52,16 +52,16 @@ export function ListeVariations({ tendances, regions, sens }: { tendances: Tenda
         const compte = sens === "hausse" ? points.filter((p) => p.alerte).length : points.filter((p) => p.variation < 0).length;
         const part = points.length ? (compte / points.length) * 100 : 0;
         return (
-          <Link
+          <LienProduit
             key={t.produit}
-            href={`/produits/${t.produit}`}
+            slug={t.produit}
             className="entre-au-defilement group flex flex-wrap items-center gap-x-8 gap-y-4 px-6 py-6 transition-colors not-first:border-t not-first:border-filet hover:bg-voile sm:px-7"
           >
             <span className="w-6 flex-none text-sm font-semibold text-encre-3 tabular-nums">
               {String(i + 1).padStart(2, "0")}
             </span>
             <span className="flex min-w-0 flex-[1_1_210px] flex-col gap-1">
-              <strong className="font-titre text-2xl leading-[1.15] font-[650] tracking-[-0.015em]">{t.produit_nom}</strong>
+              <strong data-nom-produit className="self-start font-titre text-2xl leading-[1.15] font-[650] tracking-[-0.015em]">{t.produit_nom}</strong>
               <span className="text-sm text-encre-2">
                 {t.categorie} · {nombre(t.prix_median)}&#8239;F/kg en médiane
               </span>
@@ -90,7 +90,7 @@ export function ListeVariations({ tendances, regions, sens }: { tendances: Tenda
             <span aria-hidden="true" className="text-[22px] transition-transform duration-[350ms] ease-sortie group-hover:translate-x-1.5">
               →
             </span>
-          </Link>
+          </LienProduit>
         );
       })}
     </div>
@@ -111,16 +111,16 @@ export function AucuneVariationNette({ sens, proches }: { sens: Exclude<Sens, "n
             {sens === "hausse" ? "Les plus fortes hausses" : "Les plus fortes baisses"}, sous le seuil
           </p>
           {proches.map((t) => (
-            <Link
+            <LienProduit
               key={t.produit}
-              href={`/produits/${t.produit}`}
+              slug={t.produit}
               className="flex items-center justify-between gap-4 rounded-[14px] border border-filet px-[18px] py-3.5 transition-colors hover:bg-voile"
             >
-              <span className="font-semibold">{t.produit_nom}</span>
+              <span data-nom-produit className="font-semibold">{t.produit_nom}</span>
               <span className={`font-semibold tabular-nums ${sens === "hausse" ? "text-hausse-texte" : "text-baisse-texte"}`}>
                 {pct(t.variation_4_semaines_pct as number)}
               </span>
-            </Link>
+            </LienProduit>
           ))}
         </div>
       ) : null}

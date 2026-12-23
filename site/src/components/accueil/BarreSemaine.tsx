@@ -10,11 +10,13 @@ const LIEN =
 export function BarreSemaine({ semaine, nav }: { semaine: string; nav: Navigation }) {
   const annee = Number(semaine.slice(0, 4));
   return (
-    <div className="border-y border-filet">
+    // Nommée : pendant un changement de semaine, elle reste en place (fondu) et seul le contenu
+    // glisse.
+    <div className="border-y border-filet" style={{ viewTransitionName: "barre-semaine" }}>
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 px-5 py-1 text-sm sm:px-8">
         <nav aria-label="Changer de semaine" className="flex flex-wrap items-center gap-x-6">
           {nav.precedente ? (
-            <Link href={lienSemaine(nav.calendrier, nav.precedente)} className={LIEN}>
+            <Link href={lienSemaine(nav.calendrier, nav.precedente)} transitionTypes={["semaine-precedente"]} data-lien-semaine className={LIEN}>
               <span aria-hidden="true">←</span>
               <span className="sr-only">Semaine précédente : </span>
               {dateCourte(nav.precedente, annee)}
@@ -22,7 +24,7 @@ export function BarreSemaine({ semaine, nav }: { semaine: string; nav: Navigatio
           ) : null}
           <strong className="font-semibold">Semaine du {dateLongue(semaine)}</strong>
           {nav.suivante ? (
-            <Link href={lienSemaine(nav.calendrier, nav.suivante)} className={LIEN}>
+            <Link href={lienSemaine(nav.calendrier, nav.suivante)} transitionTypes={["semaine-suivante"]} data-lien-semaine className={LIEN}>
               <span className="sr-only">Semaine suivante : </span>
               {dateCourte(nav.suivante, annee)}
               <span aria-hidden="true">→</span>

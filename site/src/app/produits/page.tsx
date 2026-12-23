@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { FilAriane } from "@/components/FilAriane";
 import { TitrePage } from "@/components/TitrePage";
 import { ListeProduits } from "@/components/produit/ListeProduits";
+import { TransitionPage } from "@/components/TransitionPage";
 import { dateLongue } from "@/lib/format";
 import { chargerListeProduits } from "@/lib/produit";
 
@@ -33,13 +34,15 @@ async function Contenu() {
 
 export default function PageProduits() {
   return (
-    <div className="mx-auto max-w-[1200px] px-5 pb-24 sm:px-8">
-      <div className="pt-4">
-        <FilAriane etapes={[{ libelle: "Accueil", href: "/" }, { libelle: "Produits" }]} />
+    <TransitionPage>
+      <div className="mx-auto max-w-[1200px] px-5 pb-24 sm:px-8">
+        <div className="pt-4">
+          <FilAriane etapes={[{ libelle: "Accueil", href: "/" }, { libelle: "Produits" }]} />
+        </div>
+        <Suspense fallback={<div className="h-[60vh]" aria-busy="true" />}>
+          <Contenu />
+        </Suspense>
       </div>
-      <Suspense fallback={<div className="h-[60vh]" aria-busy="true" />}>
-        <Contenu />
-      </Suspense>
-    </div>
+    </TransitionPage>
   );
 }

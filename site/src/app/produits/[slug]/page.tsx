@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { TransitionPage } from "@/components/TransitionPage";
 import { SqueletteSemaine } from "@/components/accueil/SqueletteSemaine";
 import { VueProduit } from "@/components/produit/VueProduit";
 import { lireProduits } from "@/lib/api";
@@ -75,8 +76,10 @@ function jeuDeDonnees(d: DonneesProduit) {
 
 export default function PageProduit(props: PageProps<"/produits/[slug]">) {
   return (
-    <Suspense fallback={<SqueletteSemaine />}>
-      <Contenu params={props.params} />
-    </Suspense>
+    <TransitionPage>
+      <Suspense fallback={<SqueletteSemaine />}>
+        <Contenu params={props.params} />
+      </Suspense>
+    </TransitionPage>
   );
 }

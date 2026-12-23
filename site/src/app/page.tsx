@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { TransitionPage } from "@/components/TransitionPage";
 import { VueSemaine } from "@/components/accueil/VueSemaine";
 import { chargerSemaine } from "@/lib/accueil";
 
@@ -11,5 +12,9 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 export default async function Accueil() {
   const page = await chargerSemaine();
   if (!page) notFound();
-  return <VueSemaine page={page} />;
+  return (
+    <TransitionPage>
+      <VueSemaine page={page} />
+    </TransitionPage>
+  );
 }

@@ -9,6 +9,7 @@ import { Bandeau } from "./Bandeau";
 import { BarreSemaine } from "./BarreSemaine";
 import { CarteVedette } from "./CarteVedette";
 import { ChiffresCles } from "./ChiffresCles";
+import { EntreeSemaine } from "./EntreeSemaine";
 import { AucuneVariationNette, ListeVariations } from "./ListeVariations";
 import { RechercheProduit } from "./RechercheProduit";
 import { TousLesProduits } from "./TousLesProduits";
@@ -279,7 +280,15 @@ function VueVide() {
 
 /** Une semaine de « Quoi de neuf » : comparée, non comparable, ou rien à montrer. */
 export function VueSemaine({ page }: { page: PageSemaine }) {
-  if (page.etat === "vide") return <VueVide />;
-  if (page.etat === "non-comparee") return <VueNonComparee page={page} />;
-  return <VueComparee page={page} />;
+  return (
+    <EntreeSemaine>
+      {page.etat === "vide" ? (
+        <VueVide />
+      ) : page.etat === "non-comparee" ? (
+        <VueNonComparee page={page} />
+      ) : (
+        <VueComparee page={page} />
+      )}
+    </EntreeSemaine>
+  );
 }

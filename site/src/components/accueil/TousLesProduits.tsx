@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LienProduit } from "@/components/LienProduit";
 import type { Tendance } from "@/lib/api";
 import { nombre, pct } from "@/lib/format";
 import { MIN_REGIONS, SEUIL_NATIONAL } from "@/lib/seuils";
@@ -38,11 +38,11 @@ export function TousLesProduits({ comparables, nonComparables }: { comparables: 
             const largeur = Math.abs(pos(v) - zero);
             return (
               <li key={t.produit}>
-                <Link
-                  href={`/produits/${t.produit}`}
+                <LienProduit
+                  slug={t.produit}
                   className="ligne-barre min-h-[30px] rounded-lg px-3 transition-colors hover:bg-voile max-sm:gap-y-1 max-sm:py-2"
                 >
-                  <span className={`n text-sm leading-tight ${sens === "neutre" ? "" : "font-semibold"}`}>{t.produit_nom}</span>
+                  <span data-nom-produit className={`n justify-self-start text-sm leading-tight ${sens === "neutre" ? "" : "font-semibold"}`}>{t.produit_nom}</span>
                   <span className="b relative h-[30px] max-sm:h-4" aria-hidden="true">
                     <span className="absolute inset-y-0 w-px bg-axe" style={{ left: `${zero}%` }} />
                     <span className="absolute inset-y-0 border-l-[1.5px] border-dashed border-encre-3" style={{ left: `${pos(-SEUIL_NATIONAL)}%` }} />
@@ -53,7 +53,7 @@ export function TousLesProduits({ comparables, nonComparables }: { comparables: 
                     />
                   </span>
                   <span className={`v text-right text-sm tabular-nums ${TEXTE[sens]}`}>{pct(v)}</span>
-                </Link>
+                </LienProduit>
               </li>
             );
           })}
@@ -98,12 +98,12 @@ export function TousLesProduits({ comparables, nonComparables }: { comparables: 
           <ul className="text-sm">
             {nonComparables.map((t) => (
               <li key={t.produit} className="border-t border-filet">
-                <Link href={`/produits/${t.produit}`} className="flex min-h-11 items-center justify-between gap-3 hover:text-encre-2">
-                  <span>{t.produit_nom}</span>
+                <LienProduit slug={t.produit} className="flex min-h-11 items-center justify-between gap-3 hover:text-encre-2">
+                  <span data-nom-produit>{t.produit_nom}</span>
                   <span className="text-xs whitespace-nowrap text-encre-3 tabular-nums">
                     {t.nb_regions_comparables} {t.nb_regions_comparables > 1 ? "régions" : "région"}
                   </span>
-                </Link>
+                </LienProduit>
               </li>
             ))}
           </ul>

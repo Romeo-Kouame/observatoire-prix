@@ -399,6 +399,111 @@
   }
 }
 
+/* Transitions entre pages (API View Transitions, voir TransitionPage.tsx et TitreEnVol.tsx).
+   Le navigateur photographie la partie visible de l'ancienne et de la nouvelle page (la
+   racine, root), puis n'anime que ces images (opacité, translation) : même règle que plus
+   haut, rien n'est redessiné image par image.
+   Ancienne page : sortie rapide ; nouvelle : arrivée plus douce, après la sortie. */
+::view-transition {
+  pointer-events: none; /* un clic pendant la transition atteint la page */
+  background: var(--papier); /* la bande découverte quand la page glisse */
+}
+/* Le repère d'un pixel qui déclenche la transition (TransitionPage) : rien à montrer. */
+::view-transition-group(.repere-page) {
+  display: none;
+}
+::view-transition-old(root) {
+  animation: 150ms ease-in both vt-disparait;
+}
+::view-transition-new(root) {
+  animation: 210ms ease-out 150ms both vt-apparait;
+}
+/* Semaine précédente : on remonte le temps, la page part vers la droite. Semaine suivante :
+   l'inverse. 50 px suffisent à donner le sens sans faire suivre un objet à l'œil. */
+:root:active-view-transition-type(semaine-precedente, semaine-suivante) {
+  &::view-transition-old(root) {
+    animation:
+      150ms ease-in both vt-disparait,
+      400ms cubic-bezier(0.16, 1, 0.3, 1) both vt-part;
+  }
+  &::view-transition-new(root) {
+    animation:
+      210ms ease-out 150ms both vt-apparait,
+      400ms cubic-bezier(0.16, 1, 0.3, 1) both vt-arrive;
+  }
+}
+:root:active-view-transition-type(semaine-precedente) {
+  --part-vers: 50px;
+  --arrive-de: -50px;
+}
+:root:active-view-transition-type(semaine-suivante) {
+  --part-vers: -50px;
+  --arrive-de: 50px;
+}
+/* En-tête : immobile, sans fondu (l'ancien est masqué pour éviter un double affichage). */
+::view-transition-group(en-tete) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(en-tete) {
+  display: none;
+}
+::view-transition-new(en-tete) {
+  animation: none;
+}
+::view-transition-group(barre-semaine) {
+  animation-duration: 250ms;
+}
+/* Nom du produit cliqué → titre de sa page. Un léger flou à mi-course masque le passage d'un
+   texte de 16 px à un titre de 84 px. */
+::view-transition-group(titre-produit) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-image-pair(titre-produit) {
+  animation: 450ms vt-flou;
+}
+/* Sans partenaire (la page est arrivée en deux temps), le nom suit simplement le fondu. */
+::view-transition-old(titre-produit):only-child {
+  animation: 150ms ease-in both vt-disparait;
+}
+::view-transition-new(titre-produit):only-child {
+  animation: 210ms ease-out 150ms both vt-apparait;
+}
+.sans-entree > span {
+  animation: none;
+}
+/* Changement de semaine : le contenu glisse, il ne rejoue pas son entrée (EntreeSemaine.tsx).
+   Les animations liées au défilement restent : elles suivent la position, pas l'arrivée. */
+.sans-entree-page :is(.apparait, .ligne-masquee > span, .dresse, .glisse) {
+  animation: none;
+}
+@keyframes vt-disparait {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-apparait {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vt-part {
+  to {
+    translate: var(--part-vers);
+  }
+}
+@keyframes vt-arrive {
+  from {
+    translate: var(--arrive-de);
+  }
+}
+@keyframes vt-flou {
+  30% {
+    filter: blur(3px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -406,5 +511,12 @@
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+  /* Les transitions entre pages ne sont pas couvertes par « * » : la page change d'un coup. */
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
