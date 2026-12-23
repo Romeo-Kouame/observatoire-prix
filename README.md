@@ -59,9 +59,16 @@ Sans réseau : `python -m tests.repliques demo_pdf`, puis `python -m ingestion i
 
 ## Limites connues
 
-- Le format a changé : gros/détail en janvier 2024, min/max/moyen en 2025 et 2026.
-  Les deux séries ne sont jamais comparées entre elles.
-- Le « prix moyen » publié semble être le milieu entre min et max, arrondi.
+- Le format a changé : gros/détail jusqu'au bulletin du 5 août 2024, min/max/moyen à partir de
+  celui du 10 février 2025. Le portail n'a aucun bulletin entre les deux : la date exacte du
+  changement est inconnue. Les deux séries ne sont jamais comparées entre elles.
+- Le « prix moyen » publié semble être le milieu entre min et max, arrondi. Exception : quand
+  le max est manifestement une faute de frappe (maïs à 4 000 au lieu de 400 dans le Tonkpi,
+  2025), le moyen vaut (2 × min + max) ÷ 3, comme une moyenne de relevés.
+- 2 bulletins sur 97 sont écartés (semaines du 4 mai et du 23 novembre 2026) : une bordure manque
+  dans le PDF sous le nom de la première région du dernier tableau de la page 6. Le libellé
+  « Prix mini » tombe dans la case de la région et le prix min serait lu comme une partie du nom
+  du produit. Le contrôle « aucun nombre perdu » les bloque ; rien de faux n'est chargé.
 - Des semaines manquent sur le portail : la variation reste alors vide.
 - Un prix `suspect` est très éloigné des autres régions, ou c'est un moyen publié alors que la
   case min (ou max) est vide dans le PDF. Il peut être faux ou bien réel ; il n'est jamais effacé.
