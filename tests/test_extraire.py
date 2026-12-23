@@ -41,6 +41,22 @@ def test_semaine(texte, debut, fin):
     assert ox.lire_semaine(texte) == (debut, fin)
 
 
+def test_separateur_de_milliers(tmp_path):
+    """Vu en page 5 de 9 vrais bulletins (2025-2026) : « 4 000 » s'imprime en deux mots,
+    que le contrôle « aucun nombre perdu » comptait à part."""
+    f = tmp_path / "b.pdf"
+    c = canvas.Canvas(str(f), pagesize=(842, 595))
+    c.drawString(100, 570, "DU 04 AU 10 AOUT 2025")
+    tableau(c, 45, ["GÔH (Gagnoa)", "GBÊKÊ (Bouaké)"], MMM,
+            [("Maïs grain", [400, "4 000", "1 600", 250, 250, 250]),
+             ("Igname kponan", [800, "1 030", 880, "1 000", "1 000", "1 000"])], word=True)
+    c.save()
+    _, _, lignes, erreurs, _ = ox.extraire(f.read_bytes())
+    assert erreurs == []
+    assert sorted(l["prix"] for l in lignes) == sorted(
+        [400, 4000, 1600, 250, 250, 250, 800, 1030, 880, 1000, 1000, 1000])
+
+
 def test_valeur_illisible_signalee(tmp_path):
     f = tmp_path / "b.pdf"
     c = canvas.Canvas(str(f), pagesize=(842, 595))

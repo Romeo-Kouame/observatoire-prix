@@ -18,6 +18,7 @@ MOIS = {m: i for i, m in enumerate(
 TYPES = {"MINI": "min", "MAXI": "max", "MOY": "moyen", "GROS": "gros", "DET": "detail"}
 GRILLE = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
 EPAISSEUR_MAX_BORDURE = 1.5  # pt
+ECART_MILLIERS = 5  # pt : « 4 000 » a ~3 pt entre ses deux mots, deux cellules voisines ~10
 SECTION = r"PRODUITS\s+VIVRIERS\s+D.ORIGINE\s+(VEGETALE|ANIMALE|HALIEUTIQUE)"
 
 
@@ -41,6 +42,30 @@ def pas_un_fond(objet):
     """
     return not (objet.get("object_type") == "rect" and objet["fill"] and not objet["stroke"]
                 and min(objet["width"], objet["height"]) > EPAISSEUR_MAX_BORDURE)
+
+
+def nombres_imprimes(mots):
+    """Nombres lus mot à mot, sans passer par les cellules : sert de contrôle indépendant.
+
+    « 4 000 » fait deux mots : un groupe de 3 chiffres collé au nombre qui le précède sur
+    la même ligne en est la suite.
+    """
+    lignes = []
+    for m in sorted((m for m in mots if m["text"].isdigit()), key=lambda m: m["top"]):
+        if lignes and m["top"] - lignes[-1][-1]["top"] < 1:
+            lignes[-1].append(m)
+        else:
+            lignes.append([m])
+    nombres = []
+    for ligne in lignes:
+        prec = None
+        for m in sorted(ligne, key=lambda m: m["x0"]):
+            if prec and len(m["text"]) == 3 and m["x0"] - prec["x1"] < ECART_MILLIERS:
+                nombres[-1] = nombres[-1] * 1000 + int(m["text"])
+            else:
+                nombres.append(int(m["text"]))
+            prec = m
+    return sorted(nombres)
 
 
 def lire_semaine(texte):
@@ -135,8 +160,7 @@ def extraire(contenu):
                 if trouve is None:
                     continue
                 # Contrôle indépendant : aucun nombre imprimé ne doit être perdu
-                mots = page.crop(table.bbox, strict=False).extract_words()
-                imprimes = sorted(int(m["text"]) for m in mots if m["text"].isdigit())
+                imprimes = nombres_imprimes(page.crop(table.bbox, strict=False).extract_words())
                 if imprimes != sorted(l[5] for l in trouve):
                     erreurs.append(f"p{page.page_number} : {len(imprimes)} nombres imprimés, "
                                    f"{len(trouve)} extraits")
