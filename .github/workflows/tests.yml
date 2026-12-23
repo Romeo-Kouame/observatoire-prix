@@ -25,3 +25,16 @@ jobs:
       # Les tests de l'API et de l'admin lisent les tables que dbt vient de construire.
       - run: pytest -q api/prix
       - run: pytest -q api/pilotage
+
+  # Le site : il doit passer le lint et se construire. Il ne lit pas encore l'API.
+  site:
+    runs-on: ubuntu-latest
+    defaults:
+      run: {working-directory: site}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: {node-version: "24", cache: npm, cache-dependency-path: site/package-lock.json}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
