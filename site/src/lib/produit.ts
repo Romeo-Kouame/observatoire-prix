@@ -1,57 +1,16 @@
 // Données des pages produit, lues dans l'API (côté serveur seulement).
 import { lireHistoriqueNational, lirePrixProduit, lireProduits, lireTendances } from "./api";
-import type { DonneesProduit, Format, PointRegional, SerieRegion } from "./donnees-produit";
+import { compacter } from "./compacter";
+import type { DonneesProduit } from "./donnees-produit";
 import { lireCalendrierSemaines } from "./accueil";
 import { semaineParDefaut } from "./semaines";
 
-const JOUR_MS = 86_400_000;
-const enJours = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / JOUR_MS);
-
 /** Tout ce qu'il faut pour la page d'un produit, ou null s'il n'existe pas. */
 export async function chargerProduit(slug: string): Promise<DonneesProduit | null> {
-  const produits = await lireProduits();
-  const produit = produits.find((p) => p.slug === slug);
+  const produit = (await lireProduits()).find((p) => p.slug === slug);
   if (!produit) return null;
-
   const [historique, prix] = await Promise.all([lireHistoriqueNational(slug), lirePrixProduit(slug)]);
-
-  // Semaines où le produit a au moins un prix, régional ou national.
-  const formatParSemaine = new Map<string, Format>();
-  for (const t of historique) formatParSemaine.set(t.semaine_debut, t.type_suivi);
-  for (const p of prix) if (p.prix_suivi !== null) formatParSemaine.set(p.semaine_debut, p.type_suivi);
-  const semaines = [...formatParSemaine.keys()].sort();
-  const indice = new Map(semaines.map((s, i) => [s, i]));
-
-  const parRegion = new Map<string, SerieRegion>();
-  for (const p of prix) {
-    if (p.prix_suivi === null) continue;
-    const serie = parRegion.get(p.region) ?? { slug: p.region, nom: p.region_nom, ville: null, points: [] };
-    serie.points.push([indice.get(p.semaine_debut) as number, p.prix_suivi, p.suspect ? 1 : 0] as PointRegional);
-    if (p.ville) serie.ville = p.ville; // les lignes arrivent dans l'ordre des semaines
-    parRegion.set(p.region, serie);
-  }
-  const regions = [...parRegion.values()]
-    .map((r) => ({ ...r, points: r.points.sort((a, b) => a[0] - b[0]) }))
-    .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-
-  return {
-    slug,
-    nom: produit.produit,
-    categorie: produit.categorie,
-    semaines,
-    jours: semaines.map(enJours),
-    formats: semaines.map((s) => formatParSemaine.get(s) as Format),
-    national: historique.map((t) => ({
-      i: indice.get(t.semaine_debut) as number,
-      prix: t.prix_median,
-      min: t.prix_min_regions,
-      max: t.prix_max_regions,
-      regions: t.nb_regions,
-      variation: t.variation_4_semaines_pct,
-      comparables: t.nb_regions_comparables,
-    })),
-    regions,
-  };
+  return compacter(produit, historique, prix);
 }
 
 /**

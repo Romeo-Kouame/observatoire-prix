@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { dateLongue, nombre } from "@/lib/format";
+import { decouper, espacer, type Point } from "@/lib/courbe";
 import { echelle, graduations } from "@/lib/graphique";
 import { LIBELLE_FORMAT, type DonneesProduit, type SerieRegion } from "@/lib/donnees-produit";
 import { useLargeur } from "@/lib/useLargeur";
@@ -15,46 +16,6 @@ export const COULEUR_PASTILLE = { 1: "bg-region-1", 2: "bg-region-2", 3: "bg-reg
 const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const JOUR_MS = 86_400_000;
 const enJours = (annee: number, mois: number) => Math.round(Date.UTC(annee, mois, 1) / JOUR_MS);
-
-type Point = { i: number; v: number; douteux: boolean };
-
-/**
- * Découpe une série en morceaux de courbe. Deux semaines ne sont reliées que si elles se
- * suivent (7 jours d'écart) et ont le même format de bulletin : une semaine sans bulletin
- * reste un trou, on n'interpole rien. Un prix douteux coupe la courbe et reste visible.
- */
-function decouper(points: Point[], d: DonneesProduit, X: (j: number) => number, Y: (v: number) => number) {
-  const chemins: string[] = [];
-  const isoles: Point[] = [];
-  const douteux: Point[] = [];
-  let courant: Point[] = [];
-  const fermer = () => {
-    if (courant.length >= 2) chemins.push(courant.map((p, k) => `${k ? "L" : "M"}${X(d.jours[p.i]).toFixed(1)},${Y(p.v).toFixed(1)}`).join(""));
-    else if (courant.length === 1) isoles.push(courant[0]);
-    courant = [];
-  };
-  for (const p of points) {
-    if (p.douteux) {
-      fermer();
-      douteux.push(p);
-      continue;
-    }
-    const avant = courant[courant.length - 1];
-    if (avant && (d.jours[p.i] - d.jours[avant.i] !== 7 || d.formats[p.i] !== d.formats[avant.i])) fermer();
-    courant.push(p);
-  }
-  fermer();
-  return { chemins, isoles, douteux };
-}
-
-/** Écarte verticalement des étiquettes trop proches (au moins `ecart` pixels entre deux). */
-function espacer<T extends { y: number }>(etiquettes: T[], ecart: number, min: number, max: number) {
-  const triees = [...etiquettes].sort((a, b) => a.y - b.y);
-  for (let k = 1; k < triees.length; k++) triees[k].y = Math.max(triees[k].y, triees[k - 1].y + ecart);
-  const depassement = (triees.at(-1)?.y ?? 0) - max;
-  if (depassement > 0) for (const e of triees) e.y = Math.max(min, e.y - depassement);
-  return triees;
-}
 
 /**
  * Prix médian national semaine après semaine, et jusqu'à trois régions. Survol ou flèches du
@@ -87,10 +48,10 @@ export function CourbePrix({ d, choisies }: { d: DonneesProduit; choisies: Serie
     // Un prix douteux hors de l'échelle est posé sur le bord haut, avec sa vraie valeur au survol.
     const Yborne = (v: number) => Math.max(marge.haut - 6, Y(v));
 
-    const national = decouper(d.national.map((p) => ({ i: p.i, v: p.prix, douteux: false })), d, X, Y);
+    const national = decouper(d.national.map((p) => ({ i: p.i, v: p.prix, douteux: false })), d.jours, d.formats, X, Y);
     const regions = choisies.map((r) => ({
       r,
-      ...decouper(r.points.map(([i, v, s]) => ({ i, v, douteux: s === 1 })), d, X, Y),
+      ...decouper(r.points.map(([i, v, s]) => ({ i, v, douteux: s === 1 })), d.jours, d.formats, X, Y),
     }));
 
     // Graduations du temps : chaque janvier, et chaque juillet sur grand écran.

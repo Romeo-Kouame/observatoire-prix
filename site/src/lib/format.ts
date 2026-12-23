@@ -6,8 +6,10 @@ const MOINS = "\u2212";
 
 /** +29,2 %, −12,0 %, 0,0 % */
 export function pct(v: number, decimales = 1) {
-  const signe = v > 0 ? "+" : v < 0 ? MOINS : "";
-  return `${signe}${Math.abs(v).toFixed(decimales).replace(".", ",")}${FINE}%`;
+  const chiffres = Math.abs(v).toFixed(decimales);
+  // Le signe suit la valeur arrondie : −0,04 s'écrit 0,0 %, pas −0,0 %.
+  const signe = Number(chiffres) === 0 ? "" : v > 0 ? "+" : MOINS;
+  return `${signe}${chiffres.replace(".", ",")}${FINE}%`;
 }
 
 /** 1 630 (séparateur de milliers : espace fine) */
@@ -73,10 +75,11 @@ export function enMinuscule(nom: string) {
 
 /** Clé de recherche : sans accent, sans casse. */
 export function cleRecherche(texte: string) {
+  // Minuscules d'abord, pour que « Œ » devienne « œ » avant d'être remplacé.
   return texte
+    .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/œ/g, "oe")
-    .toLowerCase()
     .trim();
 }

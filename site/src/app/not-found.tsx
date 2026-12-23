@@ -18,8 +18,8 @@ export default function Introuvable() {
         <Link href="/" className="flex h-12 items-center rounded-full bg-encre px-6 font-semibold text-carte transition-opacity hover:opacity-85">
           Retour à l&apos;accueil
         </Link>
-        <Link href="/methode" className="flex h-12 items-center rounded-full border border-axe px-6 font-semibold text-encre transition-colors hover:bg-voile">
-          Méthode et sources
+        <Link href="/produits" className="flex h-12 items-center rounded-full border border-axe px-6 font-semibold text-encre transition-colors hover:bg-voile">
+          Tous les produits
         </Link>
       </div>
     </div>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { MAX_REGIONS, type DonneesProduit } from "@/lib/donnees-produit";
+import { useParametre } from "@/lib/useAdresse";
 import { BarresRegions } from "./BarresRegions";
 import { COULEUR_PASTILLE, CourbePrix, type SerieChoisie } from "./CourbePrix";
 
@@ -23,9 +23,12 @@ function lireChoix(d: DonneesProduit, valeur: string | null): Choix[] {
  * écrit dans l'adresse pour pouvoir partager la vue, sans recharger ni reconstruire la page.
  * Une région garde sa couleur quand on en retire une autre.
  */
-export function ExplorateurPrix({ d, regionsUrl, note, tableau }: { d: DonneesProduit; regionsUrl: string | null; note: ReactNode; tableau: ReactNode }) {
+export function ExplorateurPrix({ d, note, tableau }: { d: DonneesProduit; note: ReactNode; tableau: ReactNode }) {
   const id = useId();
-  const [choix, setChoix] = useState<Choix[]>(() => lireChoix(d, regionsUrl));
+  // Tant que le lecteur n'a rien changé, les régions sont celles de l'adresse partagée.
+  const regionsUrl = useParametre("regions");
+  const [choixLecteur, setChoix] = useState<Choix[] | null>(null);
+  const choix = useMemo(() => choixLecteur ?? lireChoix(d, regionsUrl), [choixLecteur, d, regionsUrl]);
 
   function changer(liste: Choix[]) {
     setChoix(liste);
@@ -137,10 +140,4 @@ export function ExplorateurPrix({ d, regionsUrl, note, tableau }: { d: DonneesPr
       </section>
     </>
   );
-}
-
-/** Même composant, avec les régions lues dans l'adresse (à placer dans un Suspense). */
-export function ExplorateurAvecAdresse(props: { d: DonneesProduit; note: ReactNode; tableau: ReactNode }) {
-  const parametres = useSearchParams();
-  return <ExplorateurPrix {...props} regionsUrl={parametres.get("regions")} />;
 }

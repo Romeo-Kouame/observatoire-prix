@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { EnTete } from "@/components/EnTete";
 import { PiedDePage } from "@/components/PiedDePage";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Polices téléchargées au build et servies par le site : aucun appel à Google chez le lecteur.
@@ -12,7 +13,7 @@ const texte = Inter({ subsets: ["latin"], axes: ["opsz"], variable: "--font-inte
 const SCRIPT_THEME = `(function(){try{var t=localStorage.getItem("theme");if(t==="clair"||t==="sombre")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Observatoire des prix alimentaires en Côte d'Ivoire",
     template: "%s · Observatoire des prix",
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
   description:
     "Les prix des marchés vivriers ivoiriens semaine après semaine : historique, comparaison entre régions et hausses signalées, d'après les bulletins de l'OCPV.",
   openGraph: { type: "website", locale: "fr_FR", siteName: "Observatoire des prix" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

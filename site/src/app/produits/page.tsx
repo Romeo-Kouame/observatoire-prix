@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { FilAriane } from "@/components/FilAriane";
 import { TitrePage } from "@/components/TitrePage";
-import { ListeAvecAdresse, ListeProduits } from "@/components/produit/ListeProduits";
+import { ListeProduits } from "@/components/produit/ListeProduits";
 import { dateLongue } from "@/lib/format";
 import { chargerListeProduits } from "@/lib/produit";
 
@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: "Tous les produits",
   description:
     "Les produits vivriers suivis par l'OCPV en Côte d'Ivoire, par catégorie, avec leur prix médian et leur variation sur 4 semaines.",
+  alternates: { canonical: "/produits" },
 };
 
 async function Contenu() {
@@ -24,9 +25,7 @@ async function Contenu() {
         </p>
       </TitrePage>
       <div className="pt-10">
-        <Suspense fallback={<ListeProduits liste={liste} qInitial="" />}>
-          <ListeAvecAdresse liste={liste} />
-        </Suspense>
+        <ListeProduits liste={liste} />
       </div>
     </>
   );

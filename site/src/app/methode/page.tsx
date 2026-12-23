@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Méthode et sources",
   description:
     "D'où viennent les prix, comment l'Observatoire calcule les variations et les hausses, et ce que les chiffres ne disent pas.",
+  alternates: { canonical: "/methode" },
 };
 
 export default function Methode() {

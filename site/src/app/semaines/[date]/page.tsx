@@ -21,8 +21,11 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/semaines/[date]">): Promise<Metadata> {
   const { date } = await params;
   if (!FORMAT_DATE.test(date)) return {};
+  // La semaine par défaut est aussi l'accueil : une seule adresse pour les moteurs.
+  const defaut = semaineParDefaut(await lireCalendrierSemaines());
   return {
     title: `Semaine du ${dateLongue(date)}`,
+    alternates: { canonical: date === defaut ? "/" : `/semaines/${date}` },
     description: `Les hausses et les baisses des prix alimentaires en Côte d'Ivoire sur les 4 semaines qui précèdent le ${dateLongue(date)}, d'après les bulletins de l'OCPV.`,
   };
 }

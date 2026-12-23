@@ -3,6 +3,9 @@
 /** Adresse publique de l'API Django (lue au moment du build). */
 export const API_URL = (process.env.API_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
 
+/** Adresse publique du site, pour les liens absolus (sitemap, adresses canoniques, partage). */
+export const SITE_URL = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
 /** Documentation interactive de l'API (Swagger, servie par drf-spectacular). */
 export const API_DOCS_URL = `${API_URL}/docs/`;
 

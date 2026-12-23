@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 import { cleRecherche, nombre, pct } from "@/lib/format";
 import { SEUIL_NATIONAL } from "@/lib/seuils";
+import { useParametre } from "@/lib/useAdresse";
 
 export type LigneProduit = { slug: string; nom: string; categorie: string; prix: number | null; variation: number | null };
 
@@ -12,9 +12,12 @@ const COULEUR = (v: number | null) =>
   v === null ? "text-encre-3" : v >= SEUIL_NATIONAL ? "font-semibold text-hausse-texte" : v <= -SEUIL_NATIONAL ? "font-semibold text-baisse-texte" : "text-encre-2";
 
 /** Tous les produits par catégorie, avec un filtre qui reprend la recherche de l'accueil (?q=). */
-export function ListeProduits({ liste, qInitial }: { liste: LigneProduit[]; qInitial: string }) {
+export function ListeProduits({ liste }: { liste: LigneProduit[] }) {
   const id = useId();
-  const [texte, setTexte] = useState(qInitial);
+  // Tant que le lecteur n'a rien tapé, le filtre est celui de l'adresse (?q=).
+  const qUrl = useParametre("q");
+  const [texteLecteur, setTexte] = useState<string | null>(null);
+  const texte = texteLecteur ?? qUrl ?? "";
 
   const groupes = useMemo(() => {
     const q = cleRecherche(texte);
@@ -108,10 +111,4 @@ export function ListeProduits({ liste, qInitial }: { liste: LigneProduit[]; qIni
       )}
     </div>
   );
-}
-
-/** Lit ?q= dans l'adresse : à placer sous un Suspense, la page restant statique. */
-export function ListeAvecAdresse({ liste }: { liste: LigneProduit[] }) {
-  // Valeur de départ seulement : le filtre réécrit ensuite l'adresse lui-même.
-  return <ListeProduits liste={liste} qInitial={useSearchParams().get("q") ?? ""} />;
 }

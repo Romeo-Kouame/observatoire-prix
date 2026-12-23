@@ -8,7 +8,7 @@ cd site
 npm ci
 cp .env.example .env.local   # adresse de l'API
 npm run dev                  # http://localhost:3000
-npm run lint && npm run build
+npm run lint && npm test && npm run build
 ```
 
 L'API doit tourner, y compris pour `npm run build` : l'accueil est construit avec les vraies
@@ -25,10 +25,15 @@ construites à leur première visite, puis gardées.
   « Quoi de neuf », `produit/` pour la courbe, les barres par région et la liste des produits.
 - `src/lib/api.ts` : lecture de l'API, avec le cache.
 - `src/lib/accueil.ts` : données d'une semaine (hausses, baisses, régions).
-- `src/lib/produit.ts` : données d'un produit, mises sous forme compacte pour être intégrées à la
-  page ; leurs types, utilisables dans le navigateur, sont dans `donnees-produit.ts`.
-- `src/lib/semaines.ts`, `format.ts`, `graphique.ts` : calendrier, typographie des chiffres,
-  échelles et essaim de points. Des fonctions pures, testables seules.
-- `src/lib/site.ts` : adresses communes (API, portail de l'OCPV, dépôt).
+- `src/lib/produit.ts` : lecture des données d'un produit ; `compacter.ts` les met sous forme
+  compacte pour les intégrer à la page, et leurs types, utilisables dans le navigateur, sont dans
+  `donnees-produit.ts`.
+- `src/lib/semaines.ts`, `courbe.ts`, `format.ts`, `graphique.ts` : calendrier, découpage des
+  courbes, typographie des chiffres, échelles et essaim de points. Des fonctions pures, testées
+  par Vitest (`*.test.ts` à côté de chaque fichier).
+- `src/lib/partage.tsx` et les fichiers `opengraph-image.tsx` : images de partage pour les
+  réseaux sociaux. Leurs polices sont dans `assets/polices` (WOFF, licence SIL Open Font).
+- `src/app/sitemap.ts`, `robots.ts` : plan du site et consignes aux moteurs de recherche.
+- `src/lib/site.ts` : adresses communes (API, site public, portail de l'OCPV, dépôt).
 - Les couleurs ne viennent que de `src/app/globals.css`. Les couleurs par défaut de Tailwind
   sont retirées, pour qu'aucune teinte hors charte ne s'y glisse.

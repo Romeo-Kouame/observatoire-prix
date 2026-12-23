@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "API et téléchargements",
   description:
     "Une API publique et gratuite, en JSON ou en CSV, pour les prix alimentaires de Côte d'Ivoire : historique, comparaison entre régions, alertes.",
+  alternates: { canonical: "/api" },
 };
 
 const ADRESSES = [

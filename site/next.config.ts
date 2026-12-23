@@ -1,7 +1,27 @@
 import type { NextConfig } from "next";
 
+// Politique de sécurité du contenu : rien ne se charge hors du site (scripts, styles, polices,
+// images, requêtes), le site ne s'affiche pas dans un cadre et les formulaires restent ici.
+// Limite connue : les pages sont statiques, donc sans « nonce » par visite. Les scripts écrits
+// dans la page (données de Next.js, choix du thème) passent par 'unsafe-inline' ; ce que la
+// règle bloque toujours, ce sont les scripts venus d'un autre site.
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+].join("; ");
+
 // En-têtes de sécurité envoyés avec chaque page. HTTPS est forcé par l'hébergeur.
 const enTetesSecurite = [
+  // En développement, Next.js a besoin d'eval pour le rechargement à chaud.
+  ...(process.env.NODE_ENV === "production" ? [{ key: "Content-Security-Policy", value: csp }] : []),
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },

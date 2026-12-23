@@ -20,11 +20,13 @@ chaque clic, et les règles de design. La maquette animée de l'accueil sert de 
 | Semaine passée | `/semaines/<date>` | La même page pour une autre semaine (date du lundi) |
 | Produit | `/produits/<slug>` | Historique national, détail par région, export |
 | Produits | `/produits` | Liste par catégorie, avec recherche |
-| Régions | `/regions/<slug>` | Prix d'une région, comparés à la médiane nationale |
 | Méthode et sources | `/methode` | Source, calculs, seuils, limites connues |
 | API | `/api` | Lien vers la documentation OpenAPI, exemples |
 | Mentions légales | `/mentions-legales` | Éditeur, hébergeur, licence des données |
 | Page introuvable | toute autre adresse | Message clair, liens vers l'accueil et les produits |
+
+Une page Régions (`/regions/<slug>`) était prévue. Elle est retirée pour l'instant : la page
+produit compare déjà les régions entre elles, et le cœur du projet reste le pipeline.
 
 ### Ce qui se passe après chaque action
 
@@ -83,11 +85,11 @@ chaque clic, et les règles de design. La maquette animée de l'accueil sert de 
 | Aucune hausse ou baisse nette | Une phrase le dit, suivie des plus fortes variations sous le seuil. |
 | Produit non comparable | Il est listé à part, avec la raison, sans variation calculée. |
 | API indisponible | Les pages déjà construites restent servies, jusqu'à 30 jours. Une page jamais construite affiche un message simple, un bouton « Réessayer » et un lien vers les bulletins de l'OCPV. |
-| Adresse inconnue | Une page 404 sobre, avec la recherche de produit. |
+| Adresse inconnue | Une page 404 sobre, avec des liens vers l'accueil et les produits. Pour un produit ou une semaine inconnus, la toute première visite répond 200 avec `noindex`, puis 404 ensuite (voir « Qualité »). |
 
 ## 3. L'accueil, bloc par bloc
 
-1. **En-tête** : nom, menu (Quoi de neuf, Produits, Régions, Méthode, API) et bouton de thème.
+1. **En-tête** : nom, menu (Quoi de neuf, Produits, Méthode, API) et bouton de thème.
 2. **Barre de semaine** : semaine affichée, semaines voisines, source et unité (FCFA par kg).
 3. **Bandeau** (si la semaine n'est pas comparable).
 4. **Titre et chapô** : une phrase générée à partir des données (« le gombo, la tomate et le
@@ -242,5 +244,68 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
    `dbt/seeds/noms_categories.csv` donne « Féculents ».
 3. ~~Semaine affichée par défaut~~ : réglé. La dernière semaine comparable, avec un bandeau qui
    explique pourquoi le dernier bulletin ne l'est pas.
-4. **Menu sur téléphone** : il passe sur deux lignes dans la maquette. Un bouton « Menu » sera
-   sans doute nécessaire.
+4. ~~Menu sur téléphone~~ : réglé sans bouton « Menu ». Les quatre liens tiennent sur une ligne à
+   390 px de large, sous le nom du site.
+
+## 10. Qualité
+
+### Référencement
+
+- `sitemap.xml` : les pages fixes, les 41 produits et chaque semaine comparable. La semaine par
+  défaut n'y figure pas : son adresse canonique est l'accueil. `robots.txt` autorise tout et
+  donne l'adresse du sitemap. L'adresse publique vient de la variable `SITE_URL`.
+- Une adresse canonique par page. `/semaines/<semaine par défaut>` pointe vers `/`, et
+  `?regions=` ou `?q=` ne créent pas de doublon : ils pointent vers la page sans paramètre.
+- Images de partage (1200 × 630), dessinées par Next.js à partir des données : une pour le
+  site, une par produit (prix médian, variation, courbe du format en cours). Elles sont
+  construites et régénérées comme les pages. Les polices sont dans `site/assets/polices`, au
+  format WOFF que l'outil sait lire, avec leur licence SIL Open Font.
+- Données structurées `schema.org/Dataset` sur chaque page produit : source (OCPV), période,
+  licence (conditions du portail), lien CSV. Elles rendent les historiques trouvables dans
+  Google Dataset Search. Le schéma `LocalBusiness` de la liste de contrôle ne s'applique pas :
+  le site n'est pas un commerce.
+
+### Sécurité
+
+- En-tête `Content-Security-Policy` en production : scripts, styles, polices, images et requêtes
+  ne viennent que du site ; pas d'affichage dans un cadre ; formulaires vers le site seulement.
+- Limite : les pages sont statiques, donc sans « nonce » propre à chaque visite. Les scripts
+  écrits dans la page (données de Next.js, choix du thème) passent par `'unsafe-inline'`. Ce
+  qui reste bloqué, ce sont les scripts venus d'un autre site.
+
+### Tests
+
+- Vitest teste les fonctions pures de `site/src/lib` (34 tests) : calendrier des semaines
+  comparables, découpage des courbes (une semaine sans bulletin reste un trou, les deux
+  formats ne sont jamais reliés, un prix douteux coupe la courbe), mise en forme compacte des
+  données, chiffres et dates. Lancés par `npm test` et par la CI.
+- Ils ont trouvé deux défauts, corrigés : une variation de −0,04 % s'écrivait « −0,0 % », et
+  « BŒUF » tapé en majuscules ne trouvait pas « bœuf ».
+- Les composants sont vérifiés dans un vrai navigateur par deux scripts d'interaction (accueil
+  et page produit), lancés à la main.
+
+### Performance (Lighthouse, téléphone simulé, médiane de trois mesures)
+
+| Page | Performance | Accessibilité | Bonnes pratiques | SEO | LCP |
+|---|---|---|---|---|---|
+| Accueil | 83 à 87 | 100 | 100 | 100 | 1,2 s |
+| Gombo frais dioula | 82 à 83 | 100 | 100 | 100 | 1,1 s |
+| Tous les produits | 96 | 100 | 100 | 100 | 0,9 s |
+| Méthode | 92 | 100 | 100 | 100 | 0,9 s |
+
+- L'affichage est rapide partout (LCP autour d'une seconde, aucun décalage de mise en page).
+  Ce qui fait baisser la note, c'est le temps de calcul au chargement (TBT), surtout celui de
+  React et de Next.js : environ 350 ms même sur la page Méthode, qui n'a presque pas de code à
+  elle. Les mesures varient de ±10 points d'un passage à l'autre sur la même machine.
+- Gain obtenu : la page produit et la liste ne lisent plus l'adresse avec `useSearchParams`,
+  qui obligeait React à redessiner toute la section dans le navigateur.
+
+### Limites connues
+
+- Un produit ou une semaine inconnus répondent 200 à la toute première visite, avec `noindex`,
+  puis 404 ensuite. C'est le fonctionnement de Next.js pour les pages construites à la demande :
+  la réponse commence avant que la page sache que le produit n'existe pas. Vérifier le produit
+  avant de répondre ne change rien (essayé). Les moteurs de recherche ne l'indexent pas.
+- Sur téléphone, la courbe est d'abord dessinée à la largeur d'un ordinateur, puis redessinée à
+  la bonne largeur juste après le chargement (sa hauteur passe de 400 à 300 px). Comme elle est
+  sous la ligne de flottaison, aucun décalage n'est mesuré (CLS 0), mais c'est un calcul en trop.

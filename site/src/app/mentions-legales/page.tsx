@@ -5,6 +5,7 @@ import { CONDITIONS_URL, DEPOT_URL, PORTAIL_URL } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Mentions légales et confidentialité",
   description: "Qui publie ce site, qui l'héberge, d'où viennent les données et ce que le site fait (ou pas) de vos informations.",
+  alternates: { canonical: "/mentions-legales" },
 };
 
 export default function MentionsLegales() {

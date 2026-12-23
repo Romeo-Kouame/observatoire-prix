@@ -34,6 +34,10 @@ jobs:
         working-directory: site
       - run: npm run lint
         working-directory: site
+      # Fonctions pures du site : calendrier, découpage des courbes (jamais d'interpolation,
+      # jamais de lien entre les deux formats), chiffres.
+      - run: npm test
+        working-directory: site
       - run: curl -sf --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8000/api/v1/sante/
       - run: npm run build
         working-directory: site

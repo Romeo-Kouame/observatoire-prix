@@ -1,11 +1,10 @@
-import { Suspense } from "react";
 import { FilAriane } from "@/components/FilAriane";
 import { TableauDeplie } from "@/components/accueil/TableauDeplie";
 import { LIBELLE_FORMAT, type DonneesProduit } from "@/lib/donnees-produit";
-import { dateCourte, dateLongue, nombre, pct } from "@/lib/format";
+import { dateLongue, nombre, pct } from "@/lib/format";
 import { sensDe } from "@/lib/accueil";
 import { API_URL } from "@/lib/site";
-import { ExplorateurAvecAdresse, ExplorateurPrix } from "./ExplorateurPrix";
+import { ExplorateurPrix } from "./ExplorateurPrix";
 
 const COULEUR = { hausse: "text-hausse-texte", baisse: "text-baisse-texte", neutre: "text-encre" } as const;
 
@@ -16,13 +15,13 @@ function Chiffres({ d }: { d: DonneesProduit }) {
     {
       titre: "Prix médian national",
       valeur: dernier ? `${nombre(dernier.prix)}\u202fF` : "—",
-      note: dernier ? `par kg · semaine du ${dateCourte(d.semaines[dernier.i])}` : "aucun prix fiable",
+      note: dernier ? `par kg · semaine du ${dateLongue(d.semaines[dernier.i])}` : "aucun prix fiable",
       classe: "",
     },
     {
       titre: "Variation sur 4 semaines",
       valeur: variation ? pct(variation.variation as number) : "—",
-      note: variation ? `semaine du ${dateCourte(d.semaines[variation.i])} · ${variation.comparables} régions` : "jamais calculable",
+      note: variation ? `semaine du ${dateLongue(d.semaines[variation.i])} · ${variation.comparables} régions` : "jamais calculable",
       classe: variation ? COULEUR[sensDe(variation.variation)] : "",
     },
     {
@@ -153,9 +152,7 @@ export function VueProduit({ d }: { d: DonneesProduit }) {
       </header>
 
       <div className={`${contenu} flex flex-col gap-[72px]`}>
-        <Suspense fallback={<ExplorateurPrix d={d} regionsUrl={null} note={NOTE} tableau={tableau} />}>
-          <ExplorateurAvecAdresse d={d} note={NOTE} tableau={tableau} />
-        </Suspense>
+        <ExplorateurPrix d={d} note={NOTE} tableau={tableau} />
 
         <section aria-labelledby="telecharger" className="flex flex-col gap-4 border-t border-filet pt-12">
           <h2 id="telecharger" className="font-titre text-2xl font-[650] tracking-[-0.015em]">
