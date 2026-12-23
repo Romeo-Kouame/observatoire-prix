@@ -365,6 +365,19 @@
   animation-delay: var(--delai, 0.2s);
 }
 
+/* Barres des régions (page produit) : la barre occupe toute la piste et s'étire avec scaleX,
+   ce qui reste sur la carte graphique. Entrée depuis zéro avec @starting-style, échelonnée par
+   --delai. Les changements de semaine sont animés en JavaScript (BarresRegions.tsx). */
+@utility suit-la-valeur {
+  transition: transform var(--duree, 1.1s) var(--ease-sortie) var(--delai, 0s);
+}
+@utility barre-depuis-zero {
+  transform-origin: left;
+  @starting-style {
+    transform: scaleX(0);
+  }
+}
+
 @utility glisse {
   animation: glisse 1.2s var(--ease-sortie) both;
   animation-delay: var(--delai, 0s);

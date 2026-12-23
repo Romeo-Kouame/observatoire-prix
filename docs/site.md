@@ -184,6 +184,7 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
 | Trait de médiane | Se dresse depuis l'axe | Attire l'œil sur la valeur de référence |
 | Courbe de prix | Se dévoile de gauche à droite | Le temps se lit de gauche à droite |
 | Barres | Partent de zéro | Une barre se lit depuis sa base |
+| « Rejouer » (barres des régions) | Une semaine toutes les 350 ms : chaque région glisse vers son nouveau rang, chaque barre s'étire vers son nouveau prix, le trait de médiane se déplace | On voit qui double qui et quand la médiane bouge. Seulement les semaines du même format : les deux séries ne se suivent jamais |
 | Sections | Apparaissent en entrant à l'écran | Guide la lecture vers le bas |
 | Survol | Fond léger, flèche qui avance de 6 px | Montre qu'on peut cliquer |
 
@@ -213,6 +214,16 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
   La page produit ne change pas (score 85, blocage 0,44 s). Lighthouse varie beaucoup d'un
   passage à l'autre avec les animations (de 56 à 74 sur l'accueil « avant ») : ne jamais conclure
   sur un seul passage.
+- **« Rejouer »** : glissement des lignes par la technique FLIP (noter la place à l'écran avant
+  le changement, puis animer depuis cette place), avec l'API Web Animations plutôt que des
+  transitions CSS. Les transitions envoient des événements à la page (40 par semaine) que React
+  traite pour rien : sur 5 s de lecture, processeur ralenti 4 fois, le travail du fil principal
+  est passé de 4,4 s à 3,4 s (repère sans glissement : 2,0 s). Mesures, puis annulations, puis
+  animations, en trois passes séparées pour ne recalculer la page qu'une fois. Pendant la
+  lecture, `will-change` garde les calques d'une semaine à l'autre (gain mesuré faible et
+  fragile). Avec « Réduire les animations », les semaines défilent sans glissement. Rien ne se
+  joue au chargement : sur la page produit en ligne, score médian 82 et blocage 542 ms sur 9
+  passages, contre 85 et 444 ms sur 7 avant, un écart dans le bruit de la mesure (JS +1 Ko).
 
 ## 6. Règles pour les graphiques
 
