@@ -4,7 +4,7 @@ import pytest
 from reportlab.pdfgen import canvas
 
 from ingestion import extraire as ox
-from tests.repliques import CAS, MMM, creer, tableau
+from tests.repliques import CAS, MMM, R1, R2, creer, tableau
 
 
 # word=True : fonds de cellule façon Word, comme dans les vrais bulletins. Avant correction,
@@ -83,3 +83,39 @@ def test_valeur_illisible_signalee(tmp_path):
     erreurs = ox.extraire(f.read_bytes())[3]
     # Un min illisible écarte toujours le bulletin, même si « min absent » seul ne le ferait pas
     assert any("5OO" in e for e in erreurs)
+
+
+# Vu dans 3 vrais bulletins (mars 2024, nov. 2025, août 2026) : un bloc de poissons recopié
+# à l'identique plus haut dans le PDF, rangé à tort sous « OLEAGINEUX » (section végétale).
+THON = "Poisson congelé THON; 1500; 1300; 1300/1600/1470; 3030/3330/3170; 2000; 1200/1300/1270"
+
+
+def bulletin_thon_recopie(f, copie):
+    pages = [("VEGETALE", [(R1, "#OLEAGINEUX\n"
+                                "Arachide décortiquée; 1400; 1000; 1000/1600/1300; 1000; 600; 800\n" + copie)]),
+             ("HALIEUTIQUE", [(R1, "#PRODUITS HALIEUTIQUES\n"
+                                   "Poisson congelé CHINCHARD; 1300; 1500; 1300/1600/1390; 1820/1960/1900; 1500; 1400\n"
+                                   + THON),
+                              # Comme dans les vrais bulletins, le thon figure dans plusieurs
+                              # tableaux de la section halieutique (un par groupe de régions)
+                              (R2, "#PRODUITS HALIEUTIQUES\n"
+                                   "Poisson congelé THON; 1600; 1700; 1400; 1700; 1500; 1500")])]
+    return creer(f, "DU 03 AU 09 NOVEMBRE 2025", pages, MMM, word=True)
+
+
+def test_copie_identique_gardee_dans_la_bonne_section(tmp_path):
+    f = tmp_path / "b.pdf"
+    attendu = bulletin_thon_recopie(f, THON)
+    _, _, lignes, erreurs, avert = ox.extraire(f.read_bytes())
+    assert erreurs == []
+    assert any("THON" in a and "p2" in a for a in avert)
+    assert sorted((l["produit"], l["region"], l["type_prix"], l["prix"], l["page"]) for l in lignes) == [
+        a for a in attendu if not (a[0] == "Poisson congelé THON" and a[4] == 2)]
+    assert {l["section"] for l in lignes if "THON" in l["produit"]} == {"halieutique"}
+
+
+def test_copie_differente_reste_une_erreur(tmp_path):
+    f = tmp_path / "b.pdf"
+    bulletin_thon_recopie(f, THON.replace("1500", "1600", 1))
+    erreurs = ox.extraire(f.read_bytes())[3]
+    assert erreurs and all("doublon" in e and "THON" in e for e in erreurs)

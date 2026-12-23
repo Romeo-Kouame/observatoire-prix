@@ -6,7 +6,7 @@ son rang dans la ligne : une case vide ne décale donc rien.
 import io
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 
 import pdfplumber
@@ -171,8 +171,37 @@ def extraire(contenu):
         erreurs.append("aucun prix extrait (PDF scanné ou nouveau format ?)")
     if (fin - debut).days != 6:
         erreurs.append(f"période inattendue : {debut} au {fin}")
+    lignes, copies = dedoublonner(lignes)
     e, avertissements = controler(lignes)
-    return debut, fin, lignes, erreurs + e, avertissements
+    return debut, fin, lignes, erreurs + e, copies + avertissements
+
+
+def dedoublonner(lignes):
+    """Un même prix imprimé plusieurs fois à l'identique : on n'en garde qu'une copie.
+
+    Vu dans 3 vrais bulletins : un bloc de poissons recopié plus haut dans le PDF, rangé à
+    tort en section végétale ou animale. On garde la copie rangée dans la section où le
+    produit apparaît le plus souvent dans le bulletin. Si les valeurs diffèrent, ou si la
+    section ne permet pas de trancher, on garde tout : controler() signale le doublon.
+    """
+    sections, groupes = defaultdict(Counter), defaultdict(list)
+    for l in lignes:
+        sections[l["produit"]][l["section"]] += 1
+        groupes[l["produit"], l["region"], l["type_prix"]].append(l)
+    ecartees, messages = set(), set()
+    for (produit, _, _), copies in groupes.items():
+        if len(copies) < 2 or len({l["prix"] for l in copies}) > 1:
+            continue
+        (section, n), *autres = sections[produit].most_common()
+        bonnes = [l for l in copies if l["section"] == section]
+        if len(bonnes) != 1 or (autres and autres[0][1] == n):
+            continue
+        for l in copies:
+            if l is not bonnes[0]:
+                ecartees.add(id(l))
+                messages.add(f"{produit} : ligne recopiée à l'identique p{l['page']} "
+                             f"(section {l['section']}), copie de la p{bonnes[0]['page']} gardée")
+    return [l for l in lignes if id(l) not in ecartees], sorted(messages)
 
 
 def controler(lignes):
