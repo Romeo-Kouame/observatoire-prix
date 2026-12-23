@@ -17,6 +17,7 @@ MOIS = {m: i for i, m in enumerate(
     "NOVEMBRE DECEMBRE".split(), 1)}
 TYPES = {"MINI": "min", "MAXI": "max", "MOY": "moyen", "GROS": "gros", "DET": "detail"}
 GRILLE = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
+EPAISSEUR_MAX_BORDURE = 1.5  # pt
 SECTION = r"PRODUITS\s+VIVRIERS\s+D.ORIGINE\s+(VEGETALE|ANIMALE|HALIEUTIQUE)"
 
 
@@ -29,6 +30,17 @@ def propre(s):
     s = (s or "").replace("’", "'")
     s = re.sub(r"\s*-\s*\n\s*|\s+-\s+", "-", s)  # "San-\nPedro" -> "San-Pedro"
     return " ".join(s.split())
+
+
+def pas_un_fond(objet):
+    """Écarte les fonds de cellule : rectangles pleins, sans trait, plus épais qu'une bordure.
+
+    Les bulletins viennent de Word : chaque cellule a un fond, plus un fond intérieur en
+    retrait derrière le texte. Pris pour des bordures, leurs bords créaient de fausses
+    colonnes qui coupaient les en-têtes (« Pr | ix ») : les 97 bulletins étaient rejetés.
+    """
+    return not (objet.get("object_type") == "rect" and objet["fill"] and not objet["stroke"]
+                and min(objet["width"], objet["height"]) > EPAISSEUR_MAX_BORDURE)
 
 
 def lire_semaine(texte):
@@ -110,7 +122,7 @@ def extraire(contenu):
     lignes, erreurs, section = [], [], ""
     with pdfplumber.open(io.BytesIO(contenu)) as pdf:
         # Le gras de l'OCPV peut être simulé en imprimant deux fois le même texte
-        pages = [p.dedupe_chars() for p in pdf.pages]
+        pages = [p.dedupe_chars().filter(pas_un_fond) for p in pdf.pages]
         debut, fin = lire_semaine("\n".join(p.extract_text() or "" for p in pages))
         for page in pages:
             titres = [(m["top"], m["groups"][0]) for m in page.search(SECTION)]

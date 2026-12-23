@@ -9,7 +9,7 @@ double, libellés sur deux lignes, nombre de régions variable.
 import sys
 from pathlib import Path
 
-from reportlab.lib.colors import black, lightgrey, yellow
+from reportlab.lib.colors import black, lightgrey, white, yellow
 from reportlab.pdfgen import canvas
 
 from ingestion import extraire as ox
@@ -119,16 +119,25 @@ def lire(donnees, regions, types):
     return rangs
 
 
-def boite(c, x, y, l, h, texte="", fond=None, taille=7, gras=False):
-    """Cellule façon Word : fond + bordures en fins rectangles, y = haut."""
+def boite(c, x, y, l, h, texte="", fond=None, taille=7, gras=False, word=False):
+    """Cellule façon Word : fond + bordures en fins rectangles, y = haut.
+
+    word=True imite les vrais bulletins (vu en décembre 2026) : chaque cellule a un fond
+    plein, plus un fond intérieur en retrait de 5 pt par ligne de texte. Ces fonds sont des
+    rectangles épais dont les bords ne sont PAS des bordures.
+    """
     H = c._pagesize[1]
-    if fond:
-        c.setFillColor(fond)
+    morceaux = texte.split("|") if texte else []
+    if fond or word:
+        c.setFillColor(fond or white)
         c.rect(x, H - y - h, l, h, stroke=0, fill=1)
+    if word:
+        n = max(len(morceaux), 1)
+        for i in range(n):
+            c.rect(x + 5, H - y - (i + 1) * h / n, l - 10, h / n, stroke=0, fill=1)
     c.setFillColor(black)
     for bx, by, bl, bh in ((x, y, l, .5), (x, y + h, l, .5), (x, y, .5, h), (x + l, y, .5, h)):
         c.rect(bx, H - by - bh, bl, bh, stroke=0, fill=1)
-    morceaux = texte.split("|") if texte else []
     c.setFont("Helvetica", taille)
     for i, m in enumerate(morceaux):
         yy = H - y - h / 2 + (len(morceaux) / 2 - i - .8) * taille * 1.05
@@ -136,28 +145,28 @@ def boite(c, x, y, l, h, texte="", fond=None, taille=7, gras=False):
             c.drawCentredString(x + l / 2 + d, yy, m)
 
 
-def tableau(c, y, regions, types, rangs):
+def tableau(c, y, regions, types, rangs, word=False):
     x0, nom_l = 60, 150
     larg = (720 - nom_l) / (len(regions) * len(types))
-    boite(c, x0, y, nom_l, 60, "SPECULATIONS")
+    boite(c, x0, y, nom_l, 60, "SPECULATIONS", word=word)
     for i, r in enumerate(regions):
         x = x0 + nom_l + i * larg * len(types)
-        boite(c, x, y, larg * len(types), 40, r, gras=True)
+        boite(c, x, y, larg * len(types), 40, r, gras=True, word=word)
         for j, t in enumerate(types):
-            boite(c, x + j * larg, y + 40, larg, 20, t)
+            boite(c, x + j * larg, y + 40, larg, 20, t, word=word)
     y += 60
     for nom, vals in rangs:
         h = 18 if "|" in nom else 12
-        boite(c, x0, y, nom_l, h, nom, yellow if vals is None else None, gras=vals is None)
+        boite(c, x0, y, nom_l, h, nom, yellow if vals is None else None, gras=vals is None, word=word)
         for j in range(len(regions) * len(types)):
             v = vals[j] if vals else None
             fond = yellow if vals is None else lightgrey if v is None else None
-            boite(c, x0 + nom_l + j * larg, y, larg, h, "" if v is None else str(v), fond)
+            boite(c, x0 + nom_l + j * larg, y, larg, h, "" if v is None else str(v), fond, word=word)
         y += h
     return y
 
 
-def creer(chemin, semaine, pages, types):
+def creer(chemin, semaine, pages, types, word=False):
     """pages = [(section ou None, [(regions, donnees), ...])] ; rend les prix attendus."""
     c = canvas.Canvas(str(chemin), pagesize=(842, 595))
     boite(c, 120, 200, 600, 60, f"PRIX A LA CONSOMMATION SUIVIS SUR LES|MARCHES DE LA SEMAINE ALLANT {semaine}", taille=12)
@@ -170,7 +179,7 @@ def creer(chemin, semaine, pages, types):
         y = 45
         for regions, donnees in tables:
             rangs = lire(donnees, regions, types)
-            y = tableau(c, y, regions, types, rangs) + 14
+            y = tableau(c, y, regions, types, rangs, word) + 14
             for nom, vals in rangs:
                 for j, v in enumerate(vals or []):
                     if v is not None:

@@ -7,10 +7,13 @@ from ingestion import extraire as ox
 from tests.repliques import CAS, MMM, creer, tableau
 
 
+# word=True : fonds de cellule façon Word, comme dans les vrais bulletins. Avant correction,
+# leurs bords étaient pris pour des bordures et les 97 vrais bulletins étaient rejetés.
+@pytest.mark.parametrize("word", [False, True], ids=["bordures", "fonds_word"])
 @pytest.mark.parametrize("nom", CAS)
-def test_chaque_prix_est_au_bon_endroit(nom, tmp_path):
+def test_chaque_prix_est_au_bon_endroit(nom, word, tmp_path):
     f = tmp_path / "b.pdf"
-    attendu = creer(f, *CAS[nom])
+    attendu = creer(f, *CAS[nom], word=word)
     _, _, lignes, erreurs, _ = ox.extraire(f.read_bytes())
     assert erreurs == []
     assert sorted((l["produit"], l["region"], l["type_prix"], l["prix"], l["page"])
