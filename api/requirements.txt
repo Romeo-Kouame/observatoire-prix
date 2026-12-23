@@ -1,0 +1,5 @@
+# Dépendances du serveur de l'API seule (sans dbt ni extraction PDF)
+django==6.1.4
+djangorestframework==3.18.3
+drf-spectacular==0.30.0
+psycopg[binary]==3.3.10

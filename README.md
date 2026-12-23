@@ -9,7 +9,8 @@ flowchart LR
     A[Portail<br>PDF hebdomadaires] -->|ingestion Python| B[(brut<br>PDF + prix tels quels)]
     B -->|dbt| C[staging<br>noms harmonisés]
     C -->|dbt| D[marts<br>faits, dimensions, indicateurs]
-    D --> E[API et site<br>étape 2]
+    D -->|lecture seule| E[API Django<br>JSON et CSV]
+    E --> F[site<br>étape 3]
 ```
 
 ## Démarrer
@@ -27,6 +28,9 @@ dbt build --project-dir dbt --profiles-dir dbt
 python -m ingestion etat          # quels bulletins sont passés, lesquels posent problème
 ```
 
+Le rôle `api_lecture` est créé au premier démarrage du conteneur. Sur un volume plus ancien :
+`psql -h localhost -p 5433 -U obs -d obs -f api/role_lecture.sql`.
+
 Relancer ces commandes ne crée aucun doublon : seuls les nouveaux bulletins sont téléchargés.
 
 | Commande | Rôle |
@@ -34,7 +38,9 @@ Relancer ces commandes ne crée aucun doublon : seuls les nouveaux bulletins son
 | `python -m ingestion telecharger --tout` | retélécharge tout, pour repérer un bulletin corrigé sous le même lien |
 | `python -m ingestion importer DOSSIER` | charge des PDF déjà téléchargés |
 | `python -m ingestion rejouer` | relit les PDF stockés, après une correction du code |
-| `pytest` | tests Python |
+| `pytest tests` | tests de l'ingestion |
+| `pytest api` | tests de l'API, après `dbt build` (ils lisent les tables construites) |
+| `python api/manage.py runserver` | API sur http://localhost:8000/api/v1/ |
 
 Sans réseau : `python -m tests.repliques demo_pdf`, puis `python -m ingestion importer demo_pdf`.
 **Quatre de ces sept bulletins ont des prix fictifs.** Videz ensuite la base
@@ -46,6 +52,22 @@ Sans réseau : `python -m tests.repliques demo_pdf`, puis `python -m ingestion i
 - `indicateurs_hebdo` : variation sur 4 semaines, écart aux autres régions, alerte
 - `dim_produit`, `dim_region`, `dim_semaine` (les semaines sans bulletin y restent visibles)
 
+## API
+
+Lecture seule, sans compte, en JSON. Documentation interactive : `/api/v1/docs/`.
+
+| Adresse | Contenu |
+|---|---|
+| `/api/v1/produits/`, `/regions/`, `/semaines/` | listes de référence ; le slug sert de filtre |
+| `/api/v1/prix/?produit=&region=&du=&au=` | historique paginé (`page`, `taille` ≤ 5 000) ; `&format=csv` pour un export |
+| `/api/v1/comparaison/?produit=&semaine=` | toutes les régions pour une semaine, du moins cher au plus cher |
+| `/api/v1/alertes/?semaine=` | hausses d'au moins 25 % sur 4 semaines, et `prix_comparables` |
+| `/api/v1/sante/` | fraîcheur : `en_retard` si aucun bulletin depuis plus de 21 jours |
+
+Chaque réponse porte la source et l'avertissement « nos calculs, pas des chiffres officiels ».
+`prix_comparables` à 0 signifie que le bulletin d'il y a 4 semaines manque : l'absence d'alerte
+ne dit alors rien. C'est le cas de la semaine du 7 décembre 2026.
+
 ## Choix techniques
 
 - **Position plutôt que rang.** Dans le texte brut du PDF, les cases vides disparaissent. Chaque
@@ -56,6 +78,17 @@ Sans réseau : `python -m tests.repliques demo_pdf`, puis `python -m ingestion i
   l'incrémental ajouterait de la complexité sans gain.
 - **GitHub Actions plutôt qu'Airflow** : une tâche par semaine ne justifie pas un serveur dédié.
 - **Harmonisation par fichiers CSV versionnés** (`dbt/seeds/`). Un nom inconnu déclenche un avertissement.
+- **dbt possède les tables, Django les lit.** Les modèles Django sont `managed = False` : aucune
+  migration ne touche le schéma `analytique`.
+- **Un rôle PostgreSQL en lecture seule pour l'API** (`api_lecture`), à qui dbt donne le droit
+  `select` sur les tables à chaque construction. Même une faille dans l'API ne pourrait ni écrire,
+  ni lire le schéma `brut`. Un test le vérifie.
+- **Slugs lisibles dans les adresses** (`/prix/?produit=riz-local-blanchi`), uniques et testés par dbt.
+- **Mesuré en local** sur le produit le plus fourni (2 195 prix) : historique complet en 134 ms
+  (médiane) en JSON, 203 ms en CSV. Pas d'index ajouté, ce n'est pas nécessaire à ce volume.
+- **Protections** : 60 requêtes par minute et par adresse IP, une heure de cache HTTP avec ETag
+  (les données changent une fois par semaine), export CSV plafonné à 20 000 lignes, erreurs en
+  JSON sans détail technique.
 
 ## Validation sur les vrais bulletins (décembre 2026)
 
@@ -88,7 +121,8 @@ Sans réseau : `python -m tests.repliques demo_pdf`, puis `python -m ingestion i
 
 ## Mettre en ligne gratuitement
 
-1. Créer une base PostgreSQL sur Neon.
+1. Créer une base PostgreSQL sur Neon, puis le rôle `api_lecture` comme dans
+   `api/role_lecture.sql`, **avec un vrai mot de passe** : `dbt build` échoue s'il n'existe pas.
 2. Dans GitHub, *Settings > Secrets and variables > Actions*, ajouter `PGHOST`, `PGUSER`,
    `PGPASSWORD` et `PGDATABASE`.
 3. Lancer « mise à jour des prix » à la main depuis l'onglet *Actions*. Elle tournera ensuite

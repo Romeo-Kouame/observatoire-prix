@@ -6,7 +6,13 @@ flags:
 vars:
   seuil_alerte_pct: 25     # hausse sur 4 semaines qui déclenche une alerte
   facteur_suspect: 3       # prix 3 fois au-dessus ou en dessous de la médiane des régions
+# api_lecture : rôle PostgreSQL de l'API, en lecture seule sur les tables marts.
+# Les droits sont reposés à chaque construction, car une table recréée perd les siens.
+on-run-end:
+  - "grant usage on schema {{ target.schema }} to api_lecture"
 models:
   observatoire:
     staging: {+materialized: view}
-    marts: {+materialized: table}
+    marts:
+      +materialized: table
+      +grants: {select: [api_lecture]}

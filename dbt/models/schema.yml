@@ -12,11 +12,19 @@ models:
   - name: dim_produit
     columns:
       - {name: produit_id, data_tests: [unique, not_null]}
+      - {name: slug, data_tests: [unique, not_null]}
       - {name: produit, data_tests: [unique]}
   - name: dim_region
     columns:
       - {name: region_id, data_tests: [unique, not_null]}
+      - {name: slug, data_tests: [unique, not_null]}
       - {name: region, data_tests: [unique]}
+  - name: etat_bulletins
+    columns:
+      - {name: sha256, data_tests: [unique, not_null]}
+      - name: statut
+        data_tests:
+          - accepted_values: {arguments: {values: ['ok', 'erreur']}}
   - name: dim_semaine
     columns:
       - {name: semaine_debut, data_tests: [unique, not_null]}

@@ -15,7 +15,12 @@ jobs:
       - uses: actions/setup-python@v6
         with: {python-version: "3.13", cache: pip}
       - run: pip install -r requirements.txt
-      - run: pytest -q
+      - run: pytest -q tests
       - run: python -m tests.repliques demo_pdf
       - run: python -m ingestion importer demo_pdf
+      # dbt donne le droit de lecture à ce rôle : il doit exister avant dbt build.
+      - run: psql -h localhost -p 5433 -U obs -d obs -v ON_ERROR_STOP=1 -f api/role_lecture.sql
+        env: {PGPASSWORD: obs}
       - run: dbt build --project-dir dbt --profiles-dir dbt
+      # Les tests de l'API lisent les tables que dbt vient de construire.
+      - run: pytest -q api
