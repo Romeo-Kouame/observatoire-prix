@@ -35,8 +35,8 @@ models:
           - relationships: {arguments: {to: ref('dim_region'), field: region_id}}
       - name: prix_moyen
         description: >
-          Tel que publié par l'OCPV. Semble être le milieu entre min et max, arrondi,
-          et non une vraie moyenne des relevés.
+          Tel que publié par l'OCPV. Ce n'est pas le milieu entre min et max (vrai pour
+          53 % des triplets seulement) : sans doute une moyenne des relevés de la semaine.
       - name: suspect
         description: >
           Prix à vérifier, jamais effacé : très éloigné de la médiane des autres régions,

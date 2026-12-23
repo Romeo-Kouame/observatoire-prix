@@ -57,14 +57,25 @@ Sans réseau : `python -m tests.repliques demo_pdf`, puis `python -m ingestion i
 - **GitHub Actions plutôt qu'Airflow** : une tâche par semaine ne justifie pas un serveur dédié.
 - **Harmonisation par fichiers CSV versionnés** (`dbt/seeds/`). Un nom inconnu déclenche un avertissement.
 
+## Validation sur les vrais bulletins (décembre 2026)
+
+- 97 bulletins publiés de janvier 2024 à décembre 2026 : 95 chargés (154 206 prix), 2 écartés
+  pour une cause comprise (voir ci-dessous).
+- Chaque cause de rejet a été vérifiée dans le PDF, puis corrigée avec un test qui reproduit le
+  cas : fonds de cellule pris pour des bordures, séparateurs de milliers, case min vide, bloc
+  de lignes recopié à l'identique.
+- 20 prix tirés au hasard (10 par format) ont été comparés à l'image du PDF : 20 conformes
+  (valeur, région, type de prix et produit).
+
 ## Limites connues
 
 - Le format a changé : gros/détail jusqu'au bulletin du 5 août 2024, min/max/moyen à partir de
   celui du 10 février 2025. Le portail n'a aucun bulletin entre les deux : la date exacte du
   changement est inconnue. Les deux séries ne sont jamais comparées entre elles.
-- Le « prix moyen » publié semble être le milieu entre min et max, arrondi. Exception : quand
-  le max est manifestement une faute de frappe (maïs à 4 000 au lieu de 400 dans le Tonkpi,
-  2025), le moyen vaut (2 × min + max) ÷ 3, comme une moyenne de relevés.
+- Le « prix moyen » publié n'est pas le milieu entre min et max : ce n'est le cas que pour 53 %
+  des 18 231 triplets où min < max (à 5 F près). C'est sans doute une moyenne des relevés de la
+  semaine. Quand le max est manifestement une faute de frappe (maïs à 4 000 au lieu de 400 dans
+  le Tonkpi, 2025), le moyen vaut d'ailleurs (2 × min + max) ÷ 3.
 - 2 bulletins sur 97 sont écartés (semaines du 4 mai et du 23 novembre 2026) : une bordure manque
   dans le PDF sous le nom de la première région du dernier tableau de la page 6. Le libellé
   « Prix mini » tombe dans la case de la région et le prix min serait lu comme une partie du nom
