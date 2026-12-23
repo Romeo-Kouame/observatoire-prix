@@ -37,8 +37,33 @@ models:
         description: >
           Tel que publié par l'OCPV. Semble être le milieu entre min et max, arrondi,
           et non une vraie moyenne des relevés.
+      - name: suspect
+        description: >
+          Prix à vérifier, jamais effacé : très éloigné de la médiane des autres régions,
+          ou moyen publié alors que la case min ou max est vide dans le PDF. Un prix
+          suspect ne déclenche pas d'alerte.
 
 unit_tests:
+  - name: moyen_sans_min_suspect
+    description: >
+      Vu dans de vrais bulletins : case min vide, max et moyen imprimés. Le prix est gardé
+      (min reste vide, rien n'est inventé) mais marqué suspect.
+    model: fct_prix
+    given:
+      - input: ref('stg_prix')
+        rows:
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: goh, type_prix: max, prix: 780}
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: goh, type_prix: moyen, prix: 510}
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: nawa, type_prix: min, prix: 300}
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: nawa, type_prix: max, prix: 600}
+          - {semaine_debut: 2025-05-12, produit_id: aubergine, region_id: nawa, type_prix: moyen, prix: 450}
+          - {semaine_debut: 2024-01-15, produit_id: aubergine, region_id: daloa, type_prix: detail, prix: 500}
+    expect:
+      rows:
+        - {region_id: goh, prix_min: null, prix_suivi: 510, suspect: true}
+        - {region_id: nawa, prix_min: 300, prix_suivi: 450, suspect: false}
+        - {region_id: daloa, prix_min: null, prix_suivi: 500, suspect: false}
+
   - name: variation_et_alerte
     description: >
       La variation exige le même type de prix 28 jours plus tôt, et un prix suspect

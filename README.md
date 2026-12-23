@@ -63,7 +63,8 @@ Sans réseau : `python -m tests.repliques demo_pdf`, puis `python -m ingestion i
   Les deux séries ne sont jamais comparées entre elles.
 - Le « prix moyen » publié semble être le milieu entre min et max, arrondi.
 - Des semaines manquent sur le portail : la variation reste alors vide.
-- Un prix `suspect` est très éloigné des autres régions. Il peut être faux ou bien réel.
+- Un prix `suspect` est très éloigné des autres régions, ou c'est un moyen publié alors que la
+  case min (ou max) est vide dans le PDF. Il peut être faux ou bien réel ; il n'est jamais effacé.
 - Si un test dbt bloquant échoue sur `fct_prix`, les indicateurs ne sont pas recalculés, mais
   `fct_prix` contient déjà les nouvelles données : à vérifier avant usage.
 

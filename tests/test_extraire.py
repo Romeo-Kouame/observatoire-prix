@@ -57,6 +57,23 @@ def test_separateur_de_milliers(tmp_path):
         [400, 4000, 1600, 250, 250, 250, 800, 1030, 880, 1000, 1000, 1000])
 
 
+def test_min_absent_charge_avec_avertissement(tmp_path):
+    """Vu dans 8 vrais bulletins (ex. aubergine violette à Gôh, mai 2025) : case min vide,
+    max et moyen imprimés. Ce cas seul n'écarte plus le bulletin ; dbt marque le prix
+    suspect. Tout autre triplet incomplet reste une erreur (colonne peut-être mal lue)."""
+    f = tmp_path / "b.pdf"
+    c = canvas.Canvas(str(f), pagesize=(842, 595))
+    c.drawString(100, 570, "DU 12 AU 18 MAI 2025")
+    tableau(c, 45, ["GÔH (Gagnoa)"], MMM, [("Aubergine violette", [None, 780, 510]),
+                                          ("Mil", [None, None, 500])], word=True)
+    c.save()
+    _, _, lignes, erreurs, avert = ox.extraire(f.read_bytes())
+    assert len(erreurs) == 1 and "Mil" in erreurs[0] and "incomplet" in erreurs[0]
+    assert any("Aubergine violette" in a and "min absent" in a for a in avert)
+    assert sorted((l["produit"], l["type_prix"], l["prix"]) for l in lignes) == [
+        ("Aubergine violette", "max", 780), ("Aubergine violette", "moyen", 510), ("Mil", "moyen", 500)]
+
+
 def test_valeur_illisible_signalee(tmp_path):
     f = tmp_path / "b.pdf"
     c = canvas.Canvas(str(f), pagesize=(842, 595))
@@ -64,4 +81,5 @@ def test_valeur_illisible_signalee(tmp_path):
     tableau(c, 45, ["GÔH (Gagnoa)"], MMM, [("Mil", ["5OO", 500, 500])])
     c.save()
     erreurs = ox.extraire(f.read_bytes())[3]
-    assert any("5OO" in e for e in erreurs) and any("incomplet" in e for e in erreurs)
+    # Un min illisible écarte toujours le bulletin, même si « min absent » seul ne le ferait pas
+    assert any("5OO" in e for e in erreurs)

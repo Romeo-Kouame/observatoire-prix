@@ -185,7 +185,11 @@ def controler(lignes):
         g[l["type_prix"]] = l["prix"]
     for (prod, reg), g in groupes.items():
         if "min" in g or "max" in g or "moyen" in g:
-            if len(g) != 3:
+            if set(g) == {"max", "moyen"}:
+                # Vu dans de vrais bulletins : la case min est vide dans le PDF. On charge
+                # sans rien inventer ; dbt marque le prix suspect (moyen publié douteux).
+                avert.append(f"{prod} / {reg} : min absent, moyen publié douteux {g}")
+            elif len(g) != 3:
                 erreurs.append(f"{prod} / {reg} : triplet incomplet {g}")
             elif not g["min"] <= g["moyen"] <= g["max"]:
                 avert.append(f"{prod} / {reg} : ordre min/moyen/max incohérent {g}")

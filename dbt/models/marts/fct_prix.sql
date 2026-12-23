@@ -28,6 +28,9 @@ with pivot as (
 select s.*,
     coalesce(m.nb_regions >= 5
         and (s.prix_suivi > m.mediane * {{ var('facteur_suspect') }}
-             or s.prix_suivi * {{ var('facteur_suspect') }} < m.mediane), false) as suspect
+             or s.prix_suivi * {{ var('facteur_suspect') }} < m.mediane), false)
+    -- Moyen publié avec une case min ou max vide dans le PDF : l'OCPV l'a calculé avec une
+    -- valeur non imprimée (ou zéro), il est douteux. Vu dans 8 vrais bulletins.
+    or (s.prix_moyen is not null and (s.prix_min is null or s.prix_max is null)) as suspect
 from suivi s
 left join medianes m using (semaine_debut, produit_id, type_suivi)
