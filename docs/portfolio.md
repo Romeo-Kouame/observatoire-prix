@@ -8,14 +8,17 @@ Tous les chiffres sont mesurés et datés de décembre 2026.
 
 | Champ | Contenu |
 |---|---|
+| Catégorie | Data |
 | Domaine | Données publiques, alimentation |
 | Description | Pipeline de données qui transforme les bulletins PDF hebdomadaires des prix vivriers en données historisées, testées et comparables, avec un site public et une API |
 | Pour qui | Journalistes, ONG, organisations gouvernementales |
-| Rôle | Seul développeur : extraction, modèle de données, API, site, mise en ligne |
-| Technologies | Python, pdfplumber, PostgreSQL, dbt, Django REST Framework, Next.js, React, Tailwind CSS, GitHub Actions, Neon, Vercel, Docker |
+| Rôle | Seul développeur : extraction, modèle de données, qualité, orchestration, API, site, mise en ligne |
+| Stack data | Python, pdfplumber, PostgreSQL, dbt, GitHub Actions, Neon, Docker, pytest |
+| Exposition des données | Django REST Framework, Next.js, React, Tailwind CSS, Vercel |
 | Date | Décembre 2026 |
 | Statut | En ligne en accès restreint ; ouverture publique après l'accord de l'OCPV |
 | Code | https://github.com/Romeo-Kouame/observatoire-prix |
+| Site | Adresse ajoutée ici après l'accord de l'OCPV |
 
 Sous-titre proposé pour la carte du portfolio : « Pipeline de données : des PDF publics aux
 prix comparables ».
@@ -57,30 +60,40 @@ et le jeudi, avec une sauvegarde testée par restauration et une surveillance qu
 
 ## 4. Comment je l'ai construit
 
-### La stack, et pourquoi
+### La stack data, et pourquoi
 
-- **Python et pdfplumber.** pdfplumber donne la position de chaque mot et de chaque trait du
-  tableau. C'est indispensable : dans le texte brut du PDF, les cases vides disparaissent et un
-  prix glisse dans la mauvaise colonne.
-- **PostgreSQL**, en local avec Docker et en ligne avec Neon. Le schéma `brut` garde les PDF et
-  les prix tels qu'ils ont été lus : si l'extraction s'améliore, on rejoue tout sans dépendre
-  du portail.
-- **dbt** pour toutes les transformations. Chaque table a ses tests (unicité, valeurs
-  attendues, relations), les noms harmonisés vivent dans des CSV versionnés (seeds), et un nom
-  inconnu déclenche un avertissement. Les tables sont recalculées en entier : moins de 30
-  secondes sur 230 000 prix simulés, l'incrémental n'apporterait que de la complexité.
+| Étape | Outil | Pourquoi |
+|---|---|---|
+| Collecte | Python, requests, BeautifulSoup | Repérer les nouveaux bulletins sur le portail, avec une pause entre deux téléchargements |
+| Extraction | pdfplumber | Il donne la position de chaque mot et de chaque trait : chaque prix est rattaché à sa colonne par ses coordonnées. Dans le texte brut du PDF, les cases vides disparaissent et un prix glisse de colonne |
+| Stockage | PostgreSQL (Neon en ligne) | Schéma `brut` : PDF et prix tels que lus, jamais modifiés, pour tout rejouer sans retélécharger. Schéma `analytique` : construit par dbt. Chargement par `COPY`, un bulletin par transaction : jamais de bulletin à moitié chargé |
+| Transformation | dbt | Couches staging, intermediate et marts ; modèle en étoile (`fct_prix`, dimensions produit, région, semaine) et indicateurs. Toute la logique est en SQL, versionnée et testée au même endroit |
+| Référentiels | Seeds dbt (CSV versionnés) | Correspondance des noms de produits et de régions, verdicts sur les prix douteux : chaque décision passe par une revue Git |
+| Qualité | Tests dbt, contrôles à l'ingestion | 48 tests de données et 5 tests unitaires à chaque construction ; bulletin rejeté en entier si un nombre se perd ; prix aberrants marqués `suspect`, jamais corrigés |
+| Tests du pipeline | pytest, reportlab | Des PDF fabriqués reproduisent chaque piège rencontré dans les vrais bulletins (23 tests) |
+| Orchestration | GitHub Actions | Mise à jour le lundi et le jeudi, sauvegarde de `brut` restaurée et vérifiée chaque lundi, surveillance quotidienne, tests à chaque push |
+| Infrastructure | Neon, Docker | Neon : PostgreSQL gratuit et sans date de fin (la base gratuite de Render est supprimée après 30 jours). Docker : la base des tests en CI et la restauration des sauvegardes |
+
+### Ce que je n'ai pas utilisé, et pourquoi
+
+- **Airflow ou Dagster** : deux exécutions par semaine ne justifient pas un serveur
+  d'orchestration à maintenir.
+- **Spark ou pandas** : 157 599 prix tiennent largement dans PostgreSQL. Le SQL de dbt garde
+  toute la logique au même endroit, testée.
+- **Un entrepôt cloud (BigQuery, Snowflake)** : payant et surdimensionné pour ce volume.
+- **Des modèles dbt incrémentaux** : le recalcul complet prend environ une minute, tests
+  compris. L'incrémental ajouterait des cas à tester sans gain.
+
+### Ce qui expose les données
+
 - **Django REST Framework** pour l'API, en lecture seule. dbt possède les tables et Django les
   lit (`managed = False`). L'API se connecte avec un rôle PostgreSQL qui ne peut lire que le
   schéma `analytique` : même une faille ne pourrait ni écrire ni lire les données brutes.
 - **Admin Django (thème Unfold), en local seulement.** Elle sert à valider un nom ou un prix
-  douteux en montrant l'extrait du PDF. Les décisions vont dans les CSV versionnés, pas en
-  base, et passent donc par une revue Git.
+  douteux en montrant l'extrait du PDF. Les décisions vont dans les seeds, pas en base.
 - **Next.js, React et Tailwind CSS** pour le site, rendu côté serveur et revalidé chaque heure.
-- **GitHub Actions plutôt qu'Airflow.** Deux tâches par semaine ne justifient pas un serveur
-  d'orchestration.
-- **Neon et Vercel**, gratuits. La base gratuite de Render est supprimée après 30 jours. Neon
-  s'endort après 5 minutes et n'offre que 100 heures de calcul par mois : le cache du CDN de
-  Vercel garde les réponses une heure et les sert encore si l'API tombe.
+- **Vercel**, gratuit. Neon s'endort après 5 minutes et n'offre que 100 heures de calcul par
+  mois : le cache du CDN garde les réponses une heure et les sert encore si l'API tombe.
 
 ### Le parcours d'une donnée
 
@@ -182,8 +195,8 @@ PDF et validé chaque étape avant la suivante.
   calculé à partir des dépendances, les seeds versionnés et la documentation viennent avec.
 - **Pourquoi pas Airflow ?** Deux tâches par semaine. GitHub Actions suffit, sans serveur à
   maintenir.
-- **Pourquoi pas de modèle incrémental ?** Le recalcul complet prend moins de 30 secondes à ce
-  volume. L'incrémental ajouterait des cas à tester sans gain.
+- **Pourquoi pas de modèle incrémental ?** Le recalcul complet prend environ une minute, tests
+  compris, sur les 157 599 prix. L'incrémental ajouterait des cas à tester sans gain.
 - **Comment garantis-tu la qualité ?** Trois niveaux : contrôles à l'ingestion (rejet du
   bulletin entier), 53 tests dbt à chaque construction, et un contrôle manuel par échantillon
   (20 prix sur 20 conformes).
