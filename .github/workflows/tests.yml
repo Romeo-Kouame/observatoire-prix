@@ -12,7 +12,7 @@ jobs:
         options: --health-cmd "pg_isready -U obs" --health-interval 3s --health-retries 20
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with: {python-version: "3.13", cache: pip}
       - run: pip install -r requirements.txt
       - run: ruff check .
