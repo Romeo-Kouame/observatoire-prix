@@ -17,6 +17,7 @@ MOIS = {m: i for i, m in enumerate(
      "OCTOBRE", "NOVEMBRE", "DECEMBRE"], 1)}
 TYPES = {"MINI": "min", "MAXI": "max", "MOY": "moyen", "GROS": "gros", "DET": "detail"}
 GRILLE = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
+GRILLE_TOLERANCE = 3  # pt : tolérance d'alignement et de contact des traits (défaut de pdfplumber)
 EPAISSEUR_MAX_BORDURE = 1.5  # pt
 ECART_MILLIERS = 5  # pt : « 4 000 » a ~3 pt entre ses deux mots, deux cellules voisines ~10
 SECTION = r"PRODUITS\s+VIVRIERS\s+D.ORIGINE\s+(VEGETALE|ANIMALE|HALIEUTIQUE)"
@@ -66,6 +67,23 @@ def nombres_imprimes(mots):
                 nombres.append(int(m["text"]))
             prec = m
     return sorted(nombres)
+
+
+def tableaux(page):
+    """Les tableaux de la page, chacun repris sur la page rognée à son cadre.
+
+    Pour retrouver les cases, pdfplumber aligne les traits verticaux distants de 3 pt au plus,
+    de proche en proche, sur TOUTE la page. Vu en page 6 de 2 vrais bulletins (2026) : quatre
+    tableaux dont la colonne des noms finit à 219, 223, 219,5 et 225,5 pt ; les quatre traits
+    finissaient à 222 pt, trop loin du dernier tableau pour fermer sa case « Prix mini ».
+    Rogné à un seul tableau, ce tableau ne garde que ses propres traits.
+    """
+    marge = GRILLE_TOLERANCE
+    for cadre in page.find_tables(GRILLE):
+        x0, top, x1, bottom = cadre.bbox
+        zone = (max(x0 - marge, page.bbox[0]), max(top - marge, page.bbox[1]),
+                min(x1 + marge, page.bbox[2]), min(bottom + marge, page.bbox[3]))
+        yield from page.crop(zone).find_tables(GRILLE)
 
 
 def lire_semaine(texte):
@@ -151,7 +169,7 @@ def extraire(contenu):
         debut, fin = lire_semaine("\n".join(p.extract_text() or "" for p in pages))
         for page in pages:
             titres = [(m["top"], m["groups"][0]) for m in page.search(SECTION)]
-            for table in page.find_tables(GRILLE):
+            for table in tableaux(page):
                 for haut, nom in titres:
                     if haut < table.bbox[1]:
                         section = nom.lower()

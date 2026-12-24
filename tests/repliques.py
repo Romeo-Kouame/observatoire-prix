@@ -145,8 +145,10 @@ def boite(c, x, y, l, h, texte="", fond=None, taille=7, gras=False, word=False):
             c.drawCentredString(x + l / 2 + d, yy, m)
 
 
-def tableau(c, y, regions, types, rangs, word=False):
-    x0, nom_l = 60, 150
+def tableau(c, y, regions, types, rangs, word=False, nom_l=150):
+    """nom_l : largeur de la colonne des noms ; elle varie d'un tableau à l'autre dans les
+    vrais bulletins, d'où des traits verticaux décalés de quelques points sur une même page."""
+    x0 = 60
     larg = (720 - nom_l) / (len(regions) * len(types))
     boite(c, x0, y, nom_l, 60, "SPECULATIONS", word=word)
     for i, r in enumerate(regions):

@@ -136,13 +136,23 @@ commiter. Les comptes et l'historique des lancements restent dans `api/admin_loc
 
 ## Validation sur les vrais bulletins (décembre 2026)
 
-- 97 bulletins publiés de janvier 2024 à décembre 2026 : 95 chargés (154 206 prix), 2 écartés
-  pour une cause comprise (voir ci-dessous).
+- 97 bulletins publiés de janvier 2024 à décembre 2026 : tous chargés (157 599 prix).
 - Chaque cause de rejet a été vérifiée dans le PDF, puis corrigée avec un test qui reproduit le
   cas : fonds de cellule pris pour des bordures, séparateurs de milliers, case min vide, bloc
-  de lignes recopié à l'identique.
+  de lignes recopié à l'identique, traits de tableaux voisins alignés ensemble (ci-dessous).
 - 20 prix tirés au hasard (10 par format) ont été comparés à l'image du PDF : 20 conformes
   (valeur, région, type de prix et produit).
+- Les bulletins du 4 mai et du 23 novembre 2026 ont d'abord été écartés. Premier diagnostic,
+  faux : « une bordure manque dans le PDF ». La bordure existe. Pour retrouver les cases,
+  pdfplumber aligne les traits verticaux distants de 3 pt au plus, de proche en proche, sur toute
+  la page. En page 6, quatre tableaux ont une colonne des noms qui finit entre 219 et 226 pt :
+  leurs traits étaient ramenés à 222 pt, trop loin du dernier tableau pour fermer sa case
+  « Prix mini ». Le contrôle « aucun nombre perdu » bloquait ces bulletins ; rien de faux n'était
+  chargé. Correction : chaque tableau est relu seul, sur la page rognée à son cadre. Réduire la
+  tolérance aurait changé la lecture de tous les bulletins sans savoir comment.
+- Vérification de cette correction : les 95 autres bulletins redonnent exactement les mêmes prix ;
+  dans les 2 récupérés, les 57 prix du tableau en cause et 10 relevés tirés au hasard (30 prix)
+  sont conformes à l'image du PDF.
 
 ## Limites connues
 
@@ -150,13 +160,9 @@ commiter. Les comptes et l'historique des lancements restent dans `api/admin_loc
   celui du 10 février 2025. Le portail n'a aucun bulletin entre les deux : la date exacte du
   changement est inconnue. Les deux séries ne sont jamais comparées entre elles.
 - Le « prix moyen » publié n'est pas le milieu entre min et max : ce n'est le cas que pour 53 %
-  des 18 231 triplets où min < max (à 5 F près). C'est sans doute une moyenne des relevés de la
+  des 18 590 triplets où min < max (à 5 F près). C'est sans doute une moyenne des relevés de la
   semaine. Quand le max est manifestement une faute de frappe (maïs à 4 000 au lieu de 400 dans
   le Tonkpi, 2025), le moyen vaut d'ailleurs (2 × min + max) ÷ 3.
-- 2 bulletins sur 97 sont écartés (semaines du 4 mai et du 23 novembre 2026) : une bordure manque
-  dans le PDF sous le nom de la première région du dernier tableau de la page 6. Le libellé
-  « Prix mini » tombe dans la case de la région et le prix min serait lu comme une partie du nom
-  du produit. Le contrôle « aucun nombre perdu » les bloque ; rien de faux n'est chargé.
 - Des semaines manquent sur le portail : la variation reste alors vide.
 - Un prix `suspect` est très éloigné des autres régions, ou c'est un moyen publié alors que la
   case min (ou max) est vide dans le PDF. Il peut être faux ou bien réel ; il n'est jamais effacé.

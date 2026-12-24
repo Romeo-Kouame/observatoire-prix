@@ -45,10 +45,10 @@ et le jeudi, avec une sauvegarde testée par restauration et une surveillance qu
 
 ## 3. Le résultat
 
-- 97 bulletins publiés de janvier 2024 à décembre 2026 : 95 chargés, soit 154 206 prix ; 2
-  écartés pour une cause comprise et documentée, plutôt que chargés à moitié.
+- 97 bulletins publiés de janvier 2024 à décembre 2026 : tous chargés, soit 157 599 prix. Deux
+  ont d'abord été écartés plutôt que chargés à moitié, puis récupérés une fois la cause comprise.
 - 20 prix tirés au hasard comparés à l'image du PDF : 20 conformes.
-- 166 tests automatiques : 79 en Python (ingestion, API, admin), 53 dans dbt (48 tests de
+- 167 tests automatiques : 80 en Python (ingestion, API, admin), 53 dans dbt (48 tests de
   données et 5 tests unitaires), 34 tests du site. Ils tournent à chaque push dans GitHub Actions,
   avec ruff, qui vérifie le code Python. Dependabot propose chaque mois les mises à jour des
   dépendances.
@@ -119,6 +119,11 @@ flowchart LR
 - **Une hypothèse fausse.** J'ai d'abord cru que le prix moyen était le milieu entre min et max.
   Les données montrent que c'est vrai dans 53 % des cas seulement : c'est sans doute une moyenne
   des relevés. Je n'ai rien recalculé.
+- **Un diagnostic trop rapide.** Deux bulletins étaient écartés, et j'avais conclu à une bordure
+  manquante dans le PDF. En relevant les traits un par un, la bordure était bien là : la
+  bibliothèque aligne les traits proches sur toute la page, et quatre tableaux voisins se
+  gênaient. Relire chaque tableau seul a récupéré les deux bulletins, sans changer un seul prix
+  des 95 autres, ce que j'ai vérifié avant de conclure.
 - **Trop d'alertes.** Une hausse de 25 % sur 4 semaines dans une région donne environ 60 alertes
   par semaine. J'ai ajouté une alerte nationale (médiane des variations région par région à
   +15 %, sur au moins 5 régions comparables), qui en donne environ 2. Comparer deux médianes

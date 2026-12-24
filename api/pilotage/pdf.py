@@ -55,7 +55,7 @@ def image_prix(contenu, page, produit, region, type_suivi):
         brute = pdf.pages[page - 1]
         filtree = brute.dedupe_chars().filter(ox.pas_un_fond)
         types = TYPES.get(type_suivi, [])
-        trouve = next((loc for t in filtree.find_tables(ox.GRILLE)
+        trouve = next((loc for t in ox.tableaux(filtree)
                        if (loc := localiser(t, produit, region, types))), None)
         if not trouve:
             return _png(brute.to_image(resolution=RESOLUTION // 2).original), False

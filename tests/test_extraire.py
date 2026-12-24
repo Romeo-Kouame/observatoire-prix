@@ -4,7 +4,7 @@ import pytest
 from reportlab.pdfgen import canvas
 
 from ingestion import extraire as ox
-from tests.repliques import CAS, MMM, R1, R2, creer, tableau
+from tests.repliques import CAS, MMM, R1, R2, R3, R4, creer, tableau
 
 
 # word=True : fonds de cellule façon Word, comme dans les vrais bulletins. Avant correction,
@@ -119,3 +119,24 @@ def test_copie_differente_reste_une_erreur(tmp_path):
     bulletin_thon_recopie(f, THON.replace("1500", "1600", 1))
     erreurs = ox.extraire(f.read_bytes())[3]
     assert erreurs and all("doublon" in e and "THON" in e for e in erreurs)
+
+
+def test_tableaux_aux_traits_proches_sur_une_page(tmp_path):
+    """Vu en page 6 de 2 vrais bulletins (4 mai et 23 novembre 2026) : quatre tableaux dont
+    la colonne des noms finit à 219, 223, 219,5 et 225,5 pt. pdfplumber aligne les traits
+    verticaux distants de 3 pt au plus, de proche en proche, sur toute la page : les quatre
+    traits finissaient à 222 pt, trop loin du dernier tableau pour fermer sa case « Prix
+    mini ». Les deux bulletins étaient écartés ; chaque tableau est maintenant lu seul."""
+    f = tmp_path / "b.pdf"
+    c = canvas.Canvas(str(f), pagesize=(842, 595))
+    c.drawString(100, 570, "DU 04 AU 10 MAI 2026")
+    y, attendu = 45, []
+    for n, (regions, fin_noms) in enumerate(zip((R1, R2, R3, R4), (219.1, 223.0, 219.5, 225.5))):
+        prix = [1000 + 100 * n + 10 * k for k in range(len(regions) * len(MMM))]
+        y = tableau(c, y, regions, MMM, [("PRODUITS ANIMAUX", None), ("Viande de bœuf avec os", prix)],
+                    word=True, nom_l=fin_noms - 60) + 14
+        attendu += prix
+    c.save()
+    _, _, lignes, erreurs, _ = ox.extraire(f.read_bytes())
+    assert erreurs == []
+    assert sorted(l["prix"] for l in lignes) == sorted(attendu)
