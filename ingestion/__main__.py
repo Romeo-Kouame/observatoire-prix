@@ -1,4 +1,4 @@
-"""python -m ingestion telecharger | importer DOSSIER | rejouer | etat"""
+"""python -m ingestion telecharger | importer DOSSIER | rejouer [--erreurs] | etat"""
 import argparse
 import sys
 from pathlib import Path
@@ -15,7 +15,9 @@ def main():
                    help="retélécharge tout, pour repérer un bulletin corrigé sous le même lien")
     i = sp.add_parser("importer", help="charge les PDF d'un dossier")
     i.add_argument("dossier", type=Path)
-    sp.add_parser("rejouer", help="relit tous les PDF déjà en base (après un changement du code)")
+    r = sp.add_parser("rejouer", help="relit tous les PDF déjà en base (après un changement du code)")
+    r.add_argument("--erreurs", action="store_true",
+                   help="seulement les bulletins écartés : sans prix en base, rien n'est effacé")
     sp.add_parser("etat", help="liste les bulletins en base et leurs messages")
     args = ap.parse_args()
 
@@ -47,7 +49,11 @@ def main():
         for f in pdfs:
             traiter(f.read_bytes(), f.name)
     elif args.action == "rejouer":
-        for (sha,) in conn.execute("select sha256 from brut.bulletins order by semaine_debut").fetchall():
+        shas = conn.execute("select sha256 from brut.bulletins where statut = 'erreur' or not %s "
+                            "order by semaine_debut", (args.erreurs,)).fetchall()
+        if not shas:
+            print("Aucun bulletin à relire.")
+        for (sha,) in shas:
             traiter(*conn.execute("select contenu, nom_fichier, url from brut.bulletins "
                                   "where sha256 = %s", (sha,)).fetchone())
     else:

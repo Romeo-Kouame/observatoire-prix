@@ -40,6 +40,7 @@ Relancer ces commandes ne crée aucun doublon : seuls les nouveaux bulletins son
 | `python -m ingestion telecharger --tout` | retélécharge tout, pour repérer un bulletin corrigé sous le même lien |
 | `python -m ingestion importer DOSSIER` | charge des PDF déjà téléchargés |
 | `python -m ingestion rejouer` | relit les PDF stockés, après une correction du code |
+| `python -m ingestion rejouer --erreurs` | relit seulement les bulletins écartés : sans prix en base, rien n'est effacé |
 | `pytest tests` | tests de l'ingestion |
 | `pytest api/prix` | tests de l'API, après `dbt build` (ils lisent les tables construites) |
 | `pytest api/pilotage` | tests de l'admin local, après `dbt build` |
@@ -232,6 +233,10 @@ l'écran.
 
 - **Mise à jour des prix** (`hebdomadaire.yml`), le lundi et le jeudi : téléchargement des
   nouveaux bulletins, puis `dbt build` sur Neon.
+- **Après une correction du code de lecture**, le workflow ne relit pas les bulletins déjà
+  connus. On rejoue d'abord tout en local pour vérifier que les bulletins déjà chargés redonnent
+  les mêmes prix, puis `python outils/deployer.py rejouer-neon` relit sur Neon ceux qui sont en
+  erreur, lance `dbt build` et compare les comptages des deux bases.
 - **Sauvegarde**, chaque lundi : `pg_dump` du schéma `brut`, le seul qu'on ne peut pas
   reconstruire (dbt refait le reste à partir de `brut` et des seeds). L'historique gratuit de
   Neon ne remonte que 6 heures. La copie est restaurée dans une base vide, et ses comptages sont

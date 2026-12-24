@@ -6,6 +6,8 @@ sur une ligne de commande ni à l'écran.
 
     python outils/deployer.py preparer     # crée les mots de passe qui manquent
     python outils/deployer.py neon         # copie brut, rôle api_lecture, dbt build, comptages
+    python outils/deployer.py verifier     # compare les comptages de la base locale et de Neon
+    python outils/deployer.py rejouer-neon # relit sur Neon les bulletins écartés, dbt build, comptages
     python outils/deployer.py tester-api   # tests de l'API contre Neon (pooler, api_lecture)
     python outils/deployer.py vercel-api   # variables du projet Vercel lié dans api/
     python outils/deployer.py vercel-site  # variables du projet Vercel lié dans site/
@@ -174,6 +176,30 @@ def verifier(v):
         sys.exit("Vérification en échec.")
 
 
+def rejouer_neon(v):
+    """Relit sur Neon les bulletins écartés, après une correction du code de lecture.
+
+    Seuls ceux en erreur sont relus : ils n'ont aucun prix en base, donc rien n'est effacé dans
+    brut (règle 1). Les autres ont été rejoués en local avec le même code et redonnent les
+    mêmes prix : les réécrire sur Neon coûterait du calcul pour rien. La comparaison finale
+    vérifie que Neon et la base locale sont redevenues identiques.
+    """
+    distant = neon(v)
+    with connecter(distant) as conn:
+        ecartes = conn.execute("select semaine_debut, nom_fichier from brut.bulletins "
+                               "where statut = 'erreur' order by semaine_debut").fetchall()
+    print(f"Neon : {len(ecartes)} bulletin(s) en erreur")
+    for semaine, nom in ecartes:
+        print(f"  {semaine} {nom}")
+    if not ecartes:
+        sys.exit("Rien à relire.")
+    # Le rejeu rend un code d'échec si un bulletin reste en erreur : on s'arrête avant dbt.
+    lancer([VENV / "python", "-m", "ingestion", "rejouer", "--erreurs"], env=environnement(distant))
+    lancer([VENV / "dbt", "build", "--project-dir", "dbt", "--profiles-dir", "dbt"],
+           env=environnement(distant))
+    verifier(v)
+
+
 def tester_api(v):
     exiger(v, "API_PGPASSWORD")
     pooler = neon(v, pooler=True)
@@ -237,7 +263,7 @@ def github(v):
 
 
 COMMANDES = {"preparer": preparer, "neon": copier_vers_neon, "verifier": verifier,
-             "tester-api": tester_api, "vercel-api": vercel_api, "vercel-site": vercel_site,
+             "rejouer-neon": rejouer_neon, "tester-api": tester_api, "vercel-api": vercel_api, "vercel-site": vercel_site,
              "github": github}
 
 if __name__ == "__main__":

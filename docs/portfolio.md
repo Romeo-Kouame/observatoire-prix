@@ -48,7 +48,7 @@ et le jeudi, avec une sauvegarde testée par restauration et une surveillance qu
 - 97 bulletins publiés de janvier 2024 à décembre 2026 : tous chargés, soit 157 599 prix. Deux
   ont d'abord été écartés plutôt que chargés à moitié, puis récupérés une fois la cause comprise.
 - 20 prix tirés au hasard comparés à l'image du PDF : 20 conformes.
-- 167 tests automatiques : 80 en Python (ingestion, API, admin), 53 dans dbt (48 tests de
+- 168 tests automatiques : 81 en Python (ingestion, API, admin), 53 dans dbt (48 tests de
   données et 5 tests unitaires), 34 tests du site. Ils tournent à chaque push dans GitHub Actions,
   avec ruff, qui vérifie le code Python. Dependabot propose chaque mois les mises à jour des
   dépendances.
