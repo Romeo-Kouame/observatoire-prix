@@ -59,7 +59,7 @@ def image_prix(contenu, page, produit, region, type_suivi):
                        if (loc := localiser(t, produit, region, types))), None)
         if not trouve:
             return _png(brute.to_image(resolution=RESOLUTION // 2).original), False
-        (x0, haut, x1, _), bas_entete, ligne, cases = trouve
+        (x0, haut, x1, _), _bas_entete, ligne, cases = trouve
         bas = ligne[3] + 1
         im = brute.crop((x0, haut, x1, bas)).to_image(resolution=RESOLUTION)
         for case in cases:

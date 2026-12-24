@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, type ReactNode } from "react";
+import { MotsReveles } from "@/components/MotsReveles";
 import { MAX_REGIONS, type DonneesProduit } from "@/lib/donnees-produit";
 import { useParametre } from "@/lib/useAdresse";
 import { BarresRegions } from "./BarresRegions";
@@ -63,7 +64,7 @@ export function ExplorateurPrix({ d, note, tableau }: { d: DonneesProduit; note:
           <div className="flex flex-col gap-1.5">
             <p className="surtitre">Semaine après semaine</p>
             <h2 id="evolution" className={TITRE_SECTION}>
-              Évolution du prix
+              <MotsReveles texte="Évolution du prix" />
             </h2>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -131,7 +132,7 @@ export function ExplorateurPrix({ d, note, tableau }: { d: DonneesProduit; note:
         <div className="flex flex-col gap-1.5">
           <p className="surtitre">D&apos;une région à l&apos;autre</p>
           <h2 id="par-region" className={TITRE_SECTION}>
-            Par région, une semaine
+            <MotsReveles texte="Par région, une semaine" />
           </h2>
         </div>
         <div className="rounded-3xl bg-carte px-5 py-6 sm:px-8 sm:py-7">

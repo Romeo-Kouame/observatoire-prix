@@ -1,4 +1,5 @@
 import { FilAriane } from "@/components/FilAriane";
+import { Surligne } from "@/components/Surligne";
 import { TitreProduit } from "@/components/TitreEnVol";
 import { TableauDeplie } from "@/components/accueil/TableauDeplie";
 import { LIBELLE_FORMAT, type DonneesProduit } from "@/lib/donnees-produit";
@@ -55,7 +56,7 @@ function Chapo({ d }: { d: DonneesProduit }) {
   const dernier = d.national[d.national.length - 1];
   const variation = [...d.national].reverse().find((p) => p.variation !== null);
   if (!dernier) return <>Aucun prix fiable n&apos;a encore été publié pour ce produit.</>;
-  const fort = (t: string) => <strong className="font-semibold text-encre">{t}</strong>;
+  const fort = (t: string) => <Surligne texte={t} />;
   return (
     <>
       Semaine du {dateLongue(d.semaines[dernier.i])} : {fort(`${nombre(dernier.prix)}\u202fF/kg`)} en médiane nationale,

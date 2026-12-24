@@ -3,11 +3,17 @@ import { Suspense } from "react";
 import { BoutonTheme } from "./BoutonTheme";
 import { Logo } from "./Logo";
 import { NavLiens, NavPrincipale } from "./NavPrincipale";
+import { RepliEnTete } from "./RepliEnTete";
 
 export function EnTete() {
   return (
-    // Nommé pour rester immobile pendant les transitions entre pages (globals.css).
-    <header className="border-b border-filet" style={{ viewTransitionName: "en-tete" }}>
+    // Nommé pour rester immobile pendant les transitions entre pages (globals.css). Collé en
+    // haut, il se replie quand on descend (RepliEnTete).
+    <header
+      className="en-tete sticky top-0 z-40 border-b border-filet bg-papier"
+      style={{ viewTransitionName: "en-tete" }}
+    >
+      <RepliEnTete />
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-4 sm:px-8">
         <Link href="/" className="flex items-center gap-3 text-encre">
           <Logo />

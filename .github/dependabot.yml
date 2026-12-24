@@ -1,0 +1,21 @@
+# Mises à jour des dépendances proposées par GitHub (Dependabot), sous forme de pull requests.
+# Une fois par mois et regroupées par écosystème, pour ne pas noyer le dépôt sous les PR.
+# Les failles de sécurité, elles, sont signalées sans attendre (alertes Dependabot du dépôt).
+# Rien n'est fusionné tout seul : la CI (tests) tourne sur chaque PR, puis on décide.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directories: ["/", "/api"]
+    schedule: {interval: monthly}
+    groups:
+      python:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /site
+    schedule: {interval: monthly}
+    groups:
+      site:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}

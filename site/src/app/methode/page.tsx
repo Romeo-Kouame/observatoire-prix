@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MotsReveles } from "@/components/MotsReveles";
 import { TitrePage } from "@/components/TitrePage";
 import { TransitionPage } from "@/components/TransitionPage";
 import { CONDITIONS_URL, DEPOT_URL, PORTAIL_URL } from "@/lib/site";
@@ -23,7 +24,9 @@ export default function Methode() {
         </TitrePage>
 
         <div className="texte-long">
-          <h2>D&apos;où viennent les prix</h2>
+          <h2>
+            <MotsReveles texte="D'où viennent les prix" />
+          </h2>
           <p>
             Chaque semaine, l&apos;Office d&apos;aide à la commercialisation des produits vivriers
             (OCPV) publie un bulletin en PDF sur le{" "}
@@ -54,7 +57,9 @@ export default function Methode() {
             les deux séries.
           </p>
 
-          <h2>Comment on lit un bulletin</h2>
+          <h2>
+            <MotsReveles texte="Comment on lit un bulletin" />
+          </h2>
           <ul>
             <li>
               Chaque prix est rattaché à sa colonne <strong>par sa position dans la page</strong>, pas
@@ -70,7 +75,9 @@ export default function Methode() {
             </li>
           </ul>
 
-          <h2>Les prix douteux</h2>
+          <h2>
+            <MotsReveles texte="Les prix douteux" />
+          </h2>
           <p>Un prix est marqué <strong>douteux</strong> dans deux cas :</p>
           <ul>
             <li>
@@ -87,7 +94,9 @@ export default function Methode() {
             (il redevient normal) ou jugé aberrant (il reste douteux).
           </p>
 
-          <h2 id="calcul">Comment on calcule une hausse</h2>
+          <h2 id="calcul">
+            <MotsReveles texte="Comment on calcule une hausse" />
+          </h2>
           <h3>Dans une région</h3>
           <p>
             On compare le prix de la semaine à celui de la même région{" "}
@@ -113,7 +122,9 @@ export default function Methode() {
             Comparer chaque région à elle-même évite ce piège.
           </p>
 
-          <h2 id="limites">Limites connues</h2>
+          <h2 id="limites">
+            <MotsReveles texte="Limites connues" />
+          </h2>
           <ul>
             <li>
               Le prix moyen publié n&apos;est pas le milieu entre le minimum et le maximum : ce
@@ -133,7 +144,9 @@ export default function Methode() {
             </li>
           </ul>
 
-          <h2>Réutiliser les données</h2>
+          <h2>
+            <MotsReveles texte="Réutiliser les données" />
+          </h2>
           <p>
             Les prix appartiennent à l&apos;OCPV. Le portail autorise leur réutilisation non
             commerciale, en citant la source et en signalant les calculs dérivés (
@@ -147,7 +160,9 @@ export default function Methode() {
             <Link href="/api">l&apos;API et en CSV</Link>.
           </p>
 
-          <h2>Code et tests</h2>
+          <h2>
+            <MotsReveles texte="Code et tests" />
+          </h2>
           <p>
             Tout le traitement est public, de la lecture des PDF au calcul des alertes :{" "}
             <a href={DEPOT_URL}>dépôt GitHub</a>. Chaque cas difficile rencontré dans un vrai

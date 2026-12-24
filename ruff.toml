@@ -1,0 +1,7 @@
+# Vérification du code Python (ruff, règles par défaut). Lancée par la CI ; en local : ruff check .
+target-version = "py313"
+
+[lint]
+# RUF012 : Django déclare ses réglages sous forme de listes dans les classes (Meta, admin,
+# vues DRF). C'est l'usage du framework, pas une erreur.
+ignore = ["RUF012"]

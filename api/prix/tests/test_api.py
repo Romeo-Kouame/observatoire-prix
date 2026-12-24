@@ -69,7 +69,7 @@ def test_parametre_invalide_400(client, url):
 
 
 def test_export_csv(client, sql):
-    produit, slug, n = sql("""select produit_id, slug, (select count(*) from analytique.fct_prix f
+    _produit, slug, n = sql("""select produit_id, slug, (select count(*) from analytique.fct_prix f
                                   where f.produit_id = p.produit_id)
                               from analytique.dim_produit p order by slug limit 1""")[0]
     r = client.get(f"{V1}/prix/?produit={slug}&format=csv")
@@ -229,7 +229,6 @@ def test_limite_de_requetes(client):
 def test_role_api_en_lecture_seule(requete):
     """Défense en profondeur : même une faille dans le code de l'API ne pourrait rien
     modifier, ni lire les PDF et messages d'erreur gardés dans brut."""
-    with pytest.raises(DatabaseError) as erreur:
-        with transaction.atomic(), connection.cursor() as cur:
-            cur.execute(requete)
+    with pytest.raises(DatabaseError) as erreur, transaction.atomic(), connection.cursor() as cur:
+        cur.execute(requete)
     assert erreur.value.__cause__.sqlstate == "42501"  # insufficient_privilege

@@ -40,7 +40,7 @@ def charger(conn, contenu, nom, url=None):
     lignes = []
     try:
         debut, fin, lignes, erreurs, avert = extraire(contenu)
-    except Exception as e:  # un PDF illisible ne doit pas arrêter les autres
+    except Exception as e:  # noqa: BLE001 - un PDF illisible ne doit pas arrêter les autres
         erreurs, avert = [f"{type(e).__name__}: {e}"], []
     if fin and date_du_nom(nom) not in (None, f"{fin:%d/%m/%Y}"):
         avert.append(f"le nom du fichier annonce le {date_du_nom(nom)}, le PDF le {fin:%d/%m/%Y}")

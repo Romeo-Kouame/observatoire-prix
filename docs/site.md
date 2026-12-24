@@ -141,6 +141,7 @@ pour les tracés.
 | Région choisie 2 | `#008F72` | 3,9:1 | `#00A888` | 5,9:1 |
 | Région choisie 3 | `#A86F00` | 4,1:1 | `#D28E05` | 6,4:1 |
 | Avertissement (fond) | `#F5E7C8` | encre 14,7:1 | `#2B2416` | encre 13,0:1 |
+| Surligneur (mots forts du chapô) | `#F0D27E` | encre 12,2:1 | `#7A5C14` | encre 5,3:1 |
 
 - **Rouge et bleu** sont une paire divergente : ce qui monte contre ce qui baisse, et le gris pour
   ce qui ne bouge pas assez. Le contrôle daltonisme (script `validate_palette.js`) passe dans les
@@ -190,6 +191,12 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
 | Changement de page | L'ancienne page s'efface (150 ms), puis la nouvelle apparaît (210 ms). L'en-tête ne bouge pas | On reste dans le même carnet : seul le contenu change |
 | Semaine précédente ou suivante | La page glisse de 50 px dans le sens du temps, la barre des semaines reste en place | Le sens du glissement dit si l'on recule ou si l'on avance |
 | Nom d'un produit → sa page | Le nom cliqué vole jusqu'au titre de la page | L'œil ne perd pas ce qu'il a choisi |
+| Mots forts du chapô | Surlignés au feutre, mot après mot, de gauche à droite, une fois, après le titre | Désigne la réponse dans la phrase |
+| Titres de section | Les mots s'allument l'un après l'autre en entrant à l'écran (ordinateur seulement) | Marque le début d'une partie sans retenir la lecture |
+| Fil de lecture | Un trait d'encre en haut de l'écran avance avec le défilement | Dit où l'on en est d'une longue page |
+| Menu | Le trait sous la page en cours glisse vers le lien survolé, puis revient | Montre où mène le clic, en partant d'où l'on est |
+| En-tête | Collé en haut, il se replie quand on descend et revient dès qu'on remonte | Rend l'écran à la lecture (124 px sur téléphone) sans obliger à remonter tout en haut pour changer de page |
+| Changement de thème | Le nouveau thème s'étend en cercle depuis le bouton ; l'icône passe de la lune au soleil, comme une éclipse | Le changement part de l'endroit du clic |
 
 - **Courbe** : expo-out, `cubic-bezier(.16, 1, .3, 1)`. Départ rapide et arrivée douce, ce qui
   donne une impression de précision.
@@ -253,6 +260,48 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
   - Piège de mesure : sur ce PC, un Chrome piloté par script (Puppeteer, Lighthouse) se fige au
     milieu d'une transition quand il utilise la carte graphique, même sur une page vide. Les
     mesures de transition sont donc faites avec `--disable-gpu`.
+- **Surligneur, titres, fil de lecture, menu, en-tête, thème** (24/12/2026) :
+  - Fil de lecture et titres : CSS seul, liés au défilement (`animation-timeline: scroll()` et
+    `view()`), sans script. Ils animent `scale`, `transform` et `opacity`. Les titres sont
+    allumés quand ils atteignent les trois quarts de l'écran : ainsi, le dernier titre d'une page
+    courte finit lui aussi allumé. Au doigt, pas de révélation : l'effet s'y lit mal. Chaque mot
+    est un `span` caché aux lecteurs d'écran, qui lisent le titre entier.
+  - Menu : le trait fait 100 px et prend la largeur du lien par `scaleX`. Il est déplacé
+    directement dans le DOM, sans état React : un survol ne redessine pas le menu. Avant le
+    script, le lien actif garde son trait fixe.
+  - En-tête : un seul écouteur de défilement, passif, limité à une lecture par image. Il ne
+    change d'avis qu'après 8 px de défilement, donc un tremblement ne le fait pas bouger. Il
+    ne se replie jamais près du haut de la page, ni quand le clavier y est (`:focus-within`).
+    `scroll-padding-top` empêche l'en-tête de cacher une ancre (`#calcul`) ou l'élément qui
+    reçoit le focus.
+  - Surligneur : une bande par mot, posée sous le texte, qui s'étire par `scaleX`, l'une après
+    l'autre. La première version animait la taille d'un fond (`background-size`) sur toute
+    l'expression, ce qui suivait mieux les retours à la ligne. Mais c'était la seule animation
+    jouée par le fil principal (audit Lighthouse « animations non composées »), et elle tombait
+    pendant l'entrée des graphiques de la page produit : le navigateur recalculait alors, à
+    chaque image, le style de tous les éléments animés. Mesure côte à côte, 4 passages chacun :
+    blocage médian de la page produit 267 → 560 ms, score 86,5 → 80,5. L'accueil, avec moins
+    d'éléments animés, ne bougeait pas. Une animation de quelques mots suffit donc à coûter cher
+    si elle tombe au mauvais moment.
+  - Deux exceptions assumées à la règle transform/opacité, courtes et jouées au clic seulement :
+    l'icône du thème anime le rayon et la position de deux cercles (22 px, 0,6 s) ; le cercle du
+    thème anime un `clip-path` sur l'image de la page (0,7 s). Les effets d'un autre site étudié,
+    sections inclinées ou déchirées, n'ont pas été repris : ils redessinent de grandes surfaces
+    pendant tout le défilement.
+  - Pendant le cercle, l'en-tête et la barre des semaines ne sont pas photographiés à part,
+    sinon ils changeraient de couleur d'un coup. Les fondus de couleur des liens et des boutons
+    (environ 80 à la fois) sont coupés : le cercle fait déjà la transition. Seule l'icône garde
+    les siens.
+  - Avec « Réduire les animations » : surlignage et titres visibles d'emblée, thème changé d'un
+    coup, pas de fil de lecture. Sans les API récentes (navigateurs anciens), même résultat.
+  - Vérifié dans Chrome par un script (30 contrôles, ordinateur et téléphone à 390 px) : position
+    du trait du menu, repli et retour de l'en-tête, focus, fil proportionnel au défilement, mots
+    éteints puis allumés, cercle sans en-tête à part, thème mémorisé, aucun débordement, aucune
+    erreur JS.
+  - Chargement après correction, ancien et nouveau code servis côte à côte en local, Lighthouse
+    en alternance. Page produit, 4 passages : score médian 84 avant, 84,5 après ; blocage 320 et
+    334 ms. Accueil, 2 passages : 88,5 et 93,5. Poids +2 Ko. Plus aucune animation non composée.
+    Aucun recul mesurable.
 
 ## 6. Règles pour les graphiques
 
@@ -340,8 +389,8 @@ Le principe : **le mouvement explique la donnée, il ne la décore pas**.
   données, chiffres et dates. Lancés par `npm test` et par la CI.
 - Ils ont trouvé deux défauts, corrigés : une variation de −0,04 % s'écrivait « −0,0 % », et
   « BŒUF » tapé en majuscules ne trouvait pas « bœuf ».
-- Les composants sont vérifiés dans un vrai navigateur par deux scripts d'interaction (accueil
-  et page produit), lancés à la main.
+- Les composants sont vérifiés dans un vrai navigateur par des scripts d'interaction (accueil,
+  page produit, animations), lancés à la main.
 
 ### Performance (Lighthouse, téléphone simulé, médiane de trois mesures)
 

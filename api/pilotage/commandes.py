@@ -24,15 +24,15 @@ BUILD = [DBT, "build", "--project-dir", "dbt", "--profiles-dir", "dbt"]
 # nom : (libellé, explication, icône, étapes). Une étape en échec arrête les suivantes.
 COMMANDES = {
     "mettre_a_jour": (
-        "Mettre à jour", "Cherche les nouveaux bulletins sur le portail, puis reconstruit "
-        "les tables.", "cloud_download",
+        "Mettre à jour", ("Cherche les nouveaux bulletins sur le portail, puis reconstruit "
+                          "les tables."), "cloud_download",
         [[PY, "-m", "ingestion", "telecharger"], BUILD]),
     "reconstruire": (
-        "Reconstruire les tables", "dbt build : seeds, modèles et tests. À lancer après "
-        "des verdicts ou des noms validés.", "construction", [BUILD]),
+        "Reconstruire les tables", ("dbt build : seeds, modèles et tests. À lancer après "
+                                    "des verdicts ou des noms validés."), "construction", [BUILD]),
     "rejouer": (
-        "Rejouer les PDF", "Relit tous les PDF stockés (environ 12 min) après une "
-        "correction de l'extraction, puis reconstruit.", "replay",
+        "Rejouer les PDF", ("Relit tous les PDF stockés (environ 12 min) après une "
+                            "correction de l'extraction, puis reconstruit."), "replay",
         [[PY, "-m", "ingestion", "rejouer"], BUILD]),
     "tester": (
         "Lancer les tests", "pytest : ingestion, API, puis cet admin.", "science",
@@ -92,7 +92,7 @@ def _executer(pk, etapes):
                 journal.flush()
                 if code:
                     break
-    except Exception as erreur:  # le journal garde la cause, l'admin affiche « Échec »
+    except Exception as erreur:  # noqa: BLE001 - le journal garde la cause, l'admin affiche « Échec »
         with open(settings.JOURNAUX / f"{pk}.log", "a", encoding="utf-8") as journal:
             journal.write(f"\nErreur au lancement : {erreur!r}\n")
         code = -1

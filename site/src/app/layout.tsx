@@ -48,6 +48,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_THEME }} />
       </head>
       <body className="flex min-h-dvh flex-col">
+        {/* Fil de lecture : avance avec le défilement, en CSS seul (globals.css). */}
+        <div className="fil-lecture" aria-hidden="true" />
         <a href="#contenu" className="lien-evitement">
           Aller au contenu
         </a>

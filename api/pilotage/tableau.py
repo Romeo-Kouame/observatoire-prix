@@ -1,7 +1,6 @@
 """Tableau de bord de l'admin : état des données et boutons de lancement."""
 from django.db.models import Count, Max, Q
 from django.utils import timezone
-
 from prix.models import EtatBulletin, Indicateur
 
 from . import seeds

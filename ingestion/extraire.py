@@ -13,8 +13,8 @@ import pdfplumber
 
 CHAMPS = ["section", "categorie", "produit", "region", "ville", "type_prix", "prix", "page"]
 MOIS = {m: i for i, m in enumerate(
-    "JANVIER FEVRIER MARS AVRIL MAI JUIN JUILLET AOUT SEPTEMBRE OCTOBRE "
-    "NOVEMBRE DECEMBRE".split(), 1)}
+    ["JANVIER", "FEVRIER", "MARS", "AVRIL", "MAI", "JUIN", "JUILLET", "AOUT", "SEPTEMBRE",
+     "OCTOBRE", "NOVEMBRE", "DECEMBRE"], 1)}
 TYPES = {"MINI": "min", "MAXI": "max", "MOY": "moyen", "GROS": "gros", "DET": "detail"}
 GRILLE = {"vertical_strategy": "lines", "horizontal_strategy": "lines"}
 EPAISSEUR_MAX_BORDURE = 1.5  # pt

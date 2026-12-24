@@ -7,6 +7,7 @@ dbt-postgres==1.11.0
 pytest==9.2.0
 reportlab==5.2.0
 pytest-django==4.14.0
+ruff==0.17.8
 -r api/requirements.txt
 # Admin local seulement (jamais déployé : la production installe api/requirements.txt)
 django-unfold==0.113.0

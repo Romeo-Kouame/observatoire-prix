@@ -12,10 +12,19 @@ from rest_framework.views import APIView
 from .models import EtatBulletin, Indicateur, Prix, Produit, Region, Semaine, Tendance
 from .pagination import AVERTISSEMENT, SOURCE, enveloppe
 from .rendus import CSVRenderer
-from .serializers import (FiltresAlertes, FiltresComparaison, FiltresPrix,
-                          FiltresTendances, IndicateurSerializer, PrixSerializer,
-                          ProduitSerializer, RegionSerializer, SanteSerializer,
-                          SemaineSerializer, TendanceSerializer)
+from .serializers import (
+    FiltresAlertes,
+    FiltresComparaison,
+    FiltresPrix,
+    FiltresTendances,
+    IndicateurSerializer,
+    PrixSerializer,
+    ProduitSerializer,
+    RegionSerializer,
+    SanteSerializer,
+    SemaineSerializer,
+    TendanceSerializer,
+)
 
 # Au-delà, l'export pèserait plusieurs Mo pour un hébergement gratuit : on demande de filtrer.
 # L'historique complet d'un produit (≈ 5 000 lignes) passe largement.

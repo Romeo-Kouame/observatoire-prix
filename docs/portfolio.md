@@ -48,8 +48,10 @@ et le jeudi, avec une sauvegarde testée par restauration et une surveillance qu
 - 97 bulletins publiés de janvier 2024 à décembre 2026 : 95 chargés, soit 154 206 prix ; 2
   écartés pour une cause comprise et documentée, plutôt que chargés à moitié.
 - 20 prix tirés au hasard comparés à l'image du PDF : 20 conformes.
-- 163 tests automatiques : 76 en Python (ingestion, API, admin), 53 dans dbt (48 tests de
-  données et 5 tests unitaires), 34 tests du site. Ils tournent à chaque push dans GitHub Actions.
+- 166 tests automatiques : 79 en Python (ingestion, API, admin), 53 dans dbt (48 tests de
+  données et 5 tests unitaires), 34 tests du site. Ils tournent à chaque push dans GitHub Actions,
+  avec ruff, qui vérifie le code Python. Dependabot propose chaque mois les mises à jour des
+  dépendances.
 - Hébergement gratuit, coût de fonctionnement nul.
 - Lighthouse mobile : accessibilité 100, bonnes pratiques 100.
 

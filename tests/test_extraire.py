@@ -98,8 +98,8 @@ def bulletin_thon_recopie(f, copie):
                                    + THON),
                               # Comme dans les vrais bulletins, le thon figure dans plusieurs
                               # tableaux de la section halieutique (un par groupe de régions)
-                              (R2, "#PRODUITS HALIEUTIQUES\n"
-                                   "Poisson congelé THON; 1600; 1700; 1400; 1700; 1500; 1500")])]
+                              (R2, ("#PRODUITS HALIEUTIQUES\n"
+                                    "Poisson congelé THON; 1600; 1700; 1400; 1700; 1500; 1500"))])]
     return creer(f, "DU 03 AU 09 NOVEMBRE 2025", pages, MMM, word=True)
 
 

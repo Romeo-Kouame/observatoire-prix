@@ -50,6 +50,8 @@
   --region-2: #008f72;
   --region-3: #a86f00;
   --ombre: rgb(24 23 15 / 0.18);
+  /* Surligneur des mots forts du chapô : texte encre dessus à 12,2:1. */
+  --surligneur: #f0d27e;
 }
 
 /* Thème sombre : suit le système, sauf si le lecteur a choisi « clair ».
@@ -75,6 +77,7 @@
     --region-2: #00a888;
     --region-3: #d28e05;
     --ombre: rgb(0 0 0 / 0.5);
+    --surligneur: #7a5c14; /* texte encre dessus : 5,3:1 ; bande sur le fond : 3,1:1 */
   }
 }
 
@@ -98,6 +101,7 @@
   --region-2: #00a888;
   --region-3: #d28e05;
   --ombre: rgb(0 0 0 / 0.5);
+  --surligneur: #7a5c14;
 }
 
 @layer base {
@@ -105,6 +109,14 @@
     background: var(--papier);
     color: var(--encre);
     transition: background-color 0.45s, color 0.45s;
+    /* L'en-tête collé en haut ne doit cacher ni une ancre (#calcul) ni l'élément qui reçoit le
+       focus au clavier : le navigateur garde cette marge en faisant défiler. */
+    scroll-padding-top: 8rem;
+  }
+  @media (min-width: 640px) {
+    html {
+      scroll-padding-top: 6rem;
+    }
   }
   body {
     font-family: var(--font-sans);
@@ -147,22 +159,58 @@
     color: var(--encre-2);
   }
 
-  /* Le bouton de thème montre la lune en clair et le soleil en sombre, sans état React. */
-  .icone-soleil {
-    display: none;
+  /* Bouton de thème, « l'éclipse » : il montre le thème qu'on obtiendra, sans état React.
+     En clair, une lune : grand disque croqué par l'ombre. En sombre, un soleil : le disque
+     rétrécit, l'ombre s'écarte, les rayons sortent en tournant. Exception assumée à la règle
+     transform/opacité : r, cx et cy redessinent l'icône (22 px, 0,6 s, une fois par clic). */
+  .eclipse {
+    overflow: visible;
   }
-  :root[data-theme="sombre"] .icone-soleil {
-    display: block;
+  .eclipse__astre {
+    r: 8.6px;
+    transition: r 0.6s var(--ease-sortie);
   }
-  :root[data-theme="sombre"] .icone-lune {
-    display: none;
+  .eclipse__ombre {
+    cx: 16.8px;
+    cy: 7.2px;
+    transition:
+      cx 0.6s var(--ease-sortie),
+      cy 0.6s var(--ease-sortie);
+  }
+  .eclipse__rayons {
+    transform-origin: 12px 12px;
+    transform: rotate(-90deg) scale(0.3);
+    opacity: 0;
+    transition:
+      transform 0.6s var(--ease-sortie),
+      opacity 0.4s;
+  }
+  :root[data-theme="sombre"] {
+    & .eclipse__astre {
+      r: 4.6px;
+    }
+    & .eclipse__ombre {
+      cx: 30px;
+      cy: -6px;
+    }
+    & .eclipse__rayons {
+      transform: none;
+      opacity: 1;
+    }
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="clair"]) .icone-soleil {
-      display: block;
-    }
-    :root:not([data-theme="clair"]) .icone-lune {
-      display: none;
+    :root:not([data-theme="clair"]) {
+      & .eclipse__astre {
+        r: 4.6px;
+      }
+      & .eclipse__ombre {
+        cx: 30px;
+        cy: -6px;
+      }
+      & .eclipse__rayons {
+        transform: none;
+        opacity: 1;
+      }
     }
   }
 
@@ -501,6 +549,165 @@
 @keyframes vt-flou {
   30% {
     filter: blur(3px);
+  }
+}
+
+/* Changement de thème (BoutonTheme.tsx, type « theme ») : le nouveau thème s'étend en cercle
+   depuis le bouton par-dessus l'ancien, qui reste figé. Exception assumée à la règle
+   transform/opacité : clip-path redessine l'image, 0,7 s, une fois par clic.
+   Pendant ce changement, l'en-tête et la barre des semaines ne sont pas photographiés à part,
+   sinon ils changeraient de couleur d'un coup au lieu de suivre le cercle. Les fondus de
+   couleur (<html>, liens, boutons : environ 80 à la fois) sont coupés : le cercle fait déjà la
+   transition, et il découvrirait sinon des couleurs encore en chemin. L'icône garde la sienne. */
+:root:active-view-transition-type(theme) {
+  &,
+  & *:not(.eclipse *) {
+    transition: none !important;
+  }
+  & :is(.en-tete, .barre-semaine) {
+    view-transition-name: none !important;
+  }
+  &::view-transition-image-pair(root) {
+    background: none;
+  }
+  &::view-transition-old(root) {
+    animation: none;
+  }
+  &::view-transition-new(root) {
+    animation: theme-cercle 0.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+}
+@keyframes theme-cercle {
+  from {
+    clip-path: circle(0 at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y));
+  }
+}
+
+/* En-tête repliable (RepliEnTete.tsx) : collé en haut, il monte hors de l'écran quand on
+   descend et revient quand on remonte. Jamais replié quand le clavier y est. */
+.en-tete {
+  transition: translate 0.45s var(--ease-sortie);
+}
+.en-tete[data-replie]:not(:focus-within) {
+  translate: 0 -100%;
+}
+
+/* Fil de lecture : un trait d'encre en haut de l'écran, qui avance avec le défilement. Il suit
+   la barre de défilement sans script (animation-timeline) ; ailleurs, il n'existe pas. */
+.fil-lecture {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .fil-lecture {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 45;
+    height: 2px;
+    background: var(--encre);
+    pointer-events: none;
+    transform-origin: 0 50%;
+    scale: 0 1;
+    animation: fil-lecture linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes fil-lecture {
+  to {
+    scale: 1 1;
+  }
+}
+
+/* Curseur du menu (NavPrincipale.tsx) : un trait de 100 px, mis à la largeur du lien par
+   scaleX et déplacé par translateX. Une fois le script là, il remplace le trait fixe du lien
+   de la page en cours. */
+.curseur-nav {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100px;
+  height: 2px;
+  background: var(--encre);
+  pointer-events: none;
+  transform-origin: 0 50%;
+  opacity: 0;
+  transition:
+    transform 0.45s var(--ease-sortie),
+    opacity 0.3s;
+}
+.avec-curseur a[aria-current] {
+  box-shadow: none;
+}
+
+/* Surligneur (Surligne.tsx) : les mots forts du chapô se surlignent au feutre, de gauche à
+   droite, une fois, juste après l'entrée du titre. Chaque mot a sa bande, posée sous le texte,
+   qui s'étire par scaleX l'une après l'autre (--k) : carte graphique seulement. La bande
+   déborde à droite pour couvrir l'espace jusqu'au mot suivant. Le texte reste visible d'emblée
+   (règle du chapô plus haut). Sans animation, le surlignage est là, fixe. */
+.surligne {
+  --depart: 0.9s;
+}
+.surligne ~ .surligne {
+  --depart: 1.5s;
+}
+.surligne .trait {
+  position: relative;
+  isolation: isolate; /* la bande passe sous le texte du mot, pas sous la page */
+}
+.surligne .trait::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -0.06em;
+  right: -0.28em; /* largeur d'une espace */
+  bottom: 0.08em;
+  height: 0.42em;
+  background: var(--surligneur);
+  transform-origin: 0 50%;
+  animation: feutre 0.32s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+  animation-delay: calc(var(--depart) + var(--k) * 80ms);
+}
+.surligne .trait:last-child::after {
+  right: -0.06em;
+}
+.sans-entree-page .surligne .trait::after {
+  animation: none;
+}
+@keyframes feutre {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Titres de section révélés mot par mot au défilement (MotsReveles.tsx). Sur ordinateur
+   seulement : au doigt, l'effet se lit mal et coûte sans rien apporter. Chaque mot (--k sur
+   --n) s'allume un peu après le précédent ; tout est allumé quand le titre atteint les trois
+   quarts de l'écran, pour que le dernier titre d'une page courte finisse lui aussi allumé. */
+.revele {
+  display: inline-block;
+}
+@supports (animation-timeline: view()) {
+  @media (hover: hover) and (pointer: fine) {
+    .revele {
+      view-timeline-name: --revele;
+    }
+    .revele .mot {
+      display: inline-block;
+      animation: mot-allume linear both;
+      animation-timeline: --revele;
+      animation-range:
+        cover calc(3% + var(--k) * 17% / var(--n))
+        cover calc(13% + var(--k) * 17% / var(--n));
+    }
+  }
+}
+@keyframes mot-allume {
+  from {
+    opacity: 0.14;
+    transform: translateY(0.18em);
   }
 }
 

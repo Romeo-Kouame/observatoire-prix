@@ -8,7 +8,7 @@ import secrets
 import sys
 from pathlib import Path
 
-from .settings import *  # noqa: F403
+from .settings import *
 from .settings import DATABASES
 
 API = Path(__file__).resolve().parent.parent

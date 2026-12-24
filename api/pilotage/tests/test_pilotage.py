@@ -6,7 +6,8 @@ import time
 import pytest
 from django.urls import reverse
 
-from pilotage import commandes, pdf, seeds as s
+from pilotage import commandes, pdf
+from pilotage import seeds as s
 from pilotage.models import Lancement, NomEnAttente, PrixAVerifier
 
 DEUX_BASES = pytest.mark.django_db(databases=["default", "donnees"])

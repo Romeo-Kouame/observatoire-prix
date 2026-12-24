@@ -12,7 +12,7 @@ export function BarreSemaine({ semaine, nav }: { semaine: string; nav: Navigatio
   return (
     // Nommée : pendant un changement de semaine, elle reste en place (fondu) et seul le contenu
     // glisse.
-    <div className="border-y border-filet" style={{ viewTransitionName: "barre-semaine" }}>
+    <div className="barre-semaine border-y border-filet" style={{ viewTransitionName: "barre-semaine" }}>
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 px-5 py-1 text-sm sm:px-8">
         <nav aria-label="Changer de semaine" className="flex flex-wrap items-center gap-x-6">
           {nav.precedente ? (

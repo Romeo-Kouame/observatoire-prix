@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { MotsReveles } from "@/components/MotsReveles";
+import { Surligne } from "@/components/Surligne";
 import type { Tendance } from "@/lib/api";
 import type { PageSemaine, SemaineComparee, SemaineNonComparee } from "@/lib/accueil";
 import { dateCourte, dateLongue, enLettres, enMinuscule, enumerer, intervalle, pct } from "@/lib/format";
@@ -43,7 +45,7 @@ function combien(n: number, verbe: string) {
 
 /** Le chapô, construit par des règles fixes à partir des données : aucun texte inventé. */
 function Chapo({ hausses, baisses }: { hausses: Tendance[]; baisses: Tendance[] }) {
-  const fort = (t: string) => <strong className="font-semibold text-encre">{t}</strong>;
+  const fort = (t: string) => <Surligne texte={t} />;
   const h = hausses.length;
   const b = baisses.length;
   if (h === 0 && b === 0) {
@@ -171,7 +173,7 @@ function VueComparee({ page }: { page: SemaineComparee }) {
           <div className="flex flex-col gap-1.5">
             <p className="surtitre">Seuil : {pct(SEUIL_NATIONAL, 0)} sur 4 semaines</p>
             <h2 id="hausses" className={TITRE_SECTION}>
-              Les hausses nettes
+              <MotsReveles texte="Les hausses nettes" />
             </h2>
           </div>
           {hausses.length ? (
@@ -192,7 +194,7 @@ function VueComparee({ page }: { page: SemaineComparee }) {
         <div className="entre-au-defilement mb-5 flex flex-col gap-1.5">
           <p className="surtitre">Seuil : {pct(-SEUIL_NATIONAL, 0)} sur 4 semaines</p>
           <h2 id="baisses" className={TITRE_SECTION}>
-            Les baisses nettes
+            <MotsReveles texte="Les baisses nettes" />
           </h2>
         </div>
         {baisses.length ? (
@@ -207,7 +209,7 @@ function VueComparee({ page }: { page: SemaineComparee }) {
           <div className="flex flex-col gap-1.5">
             <p className="surtitre">{comparables.length} produits comparables</p>
             <h2 id="tous" className={TITRE_SECTION}>
-              Tous les produits
+              <MotsReveles texte="Tous les produits" />
             </h2>
           </div>
           <p className="max-w-[30em] text-sm text-encre-2">

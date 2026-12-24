@@ -2,10 +2,17 @@
 variables d'environnement : aucun secret dans le code (règle 7)."""
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
-# La clé ne protège ici ni session ni formulaire (API en lecture, sans compte) ; en
-# production elle vient quand même de l'environnement.
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-seulement-pas-un-secret")
+# La clé ne protège ici ni session ni formulaire (API en lecture, sans compte). En production
+# (Vercel fournit VERCEL=1), elle est obligatoire : si la variable manque, l'API refuse de
+# démarrer plutôt que de signer avec une valeur publique. En local et en CI, valeur de secours.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if os.environ.get("VERCEL"):
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY manque : l'API ne démarre pas sans elle.")
+    SECRET_KEY = "dev-seulement-pas-un-secret"
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 # Sur Vercel, les adresses du déploiement sont fournies par l'hébergeur : on les ajoute sans
 # les écrire dans le dépôt (il est public, et l'adresse reste discrète jusqu'à l'accord OCPV).

@@ -98,7 +98,8 @@ def connecter(acces):
 def lancer(commande, env=None, entree=None, cwd=RACINE):
     """Lance un outil ; en cas d'échec, on s'arrête. La sortie n'est jamais capturée pour être
     réaffichée : aucun de ces outils n'écrit de mot de passe."""
-    r = subprocess.run([str(c) for c in commande], env=env, input=entree, text=True, cwd=cwd)
+    r = subprocess.run([str(c) for c in commande], env=env, input=entree, text=True, cwd=cwd,
+                       check=False)  # code de retour vérifié juste en dessous
     if r.returncode:
         sys.exit(f"Échec ({r.returncode}) : {Path(str(commande[0])).name} {commande[1]}")
 

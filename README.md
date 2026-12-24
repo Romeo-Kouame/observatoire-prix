@@ -43,6 +43,7 @@ Relancer ces commandes ne crée aucun doublon : seuls les nouveaux bulletins son
 | `pytest tests` | tests de l'ingestion |
 | `pytest api/prix` | tests de l'API, après `dbt build` (ils lisent les tables construites) |
 | `pytest api/pilotage` | tests de l'admin local, après `dbt build` |
+| `ruff check .` | vérification du code Python (variables inutilisées, imports, pièges courants), aussi lancée par la CI |
 | `python api/manage.py runserver` | API sur http://localhost:8000/api/v1/ |
 
 Sans réseau : `python -m tests.repliques demo_pdf`, puis `python -m ingestion importer demo_pdf`.
@@ -194,7 +195,8 @@ l'écran.
 1. Créer un projet Neon et coller son adresse directe dans `.env.deploiement` :
    `NEON_URL=postgresql://...`.
 2. Lancer `python outils/deployer.py preparer`. Il crée le mot de passe de `api_lecture` et la clé
-   Django.
+   Django. Sur Vercel, cette clé est obligatoire : sans elle, l'API refuse de démarrer, au lieu
+   de tourner avec la clé de développement écrite dans le code.
 3. Lancer `python outils/deployer.py neon`. Il copie le schéma `brut` de la base locale, PDF
    compris, avec `pg_dump` puis `pg_restore` (on ne retélécharge rien : règle 8). Il crée ensuite
    `api_lecture`, lance `dbt build` sur Neon et compare les comptages des deux bases. Il refuse
@@ -234,6 +236,10 @@ l'écran.
   moins de 21 jours, le site répond-il ? En cas d'échec, GitHub envoie un mail.
 - **Limite** : GitHub suspend les tâches planifiées d'un dépôt public après 60 jours sans
   commit. Il faut alors les réactiver dans l'onglet *Actions*.
+- **Dépendances** (`.github/dependabot.yml`) : Dependabot propose chaque mois, par pull request,
+  les mises à jour des paquets Python, du site et des actions GitHub. Les mises à jour mineures
+  sont groupées, pour une seule PR par écosystème. Rien n'est fusionné automatiquement : la CI
+  tourne sur chaque PR, et on fusionne à la main. Les alertes de sécurité sont actives à part.
 
 ## Sources et droits
 
