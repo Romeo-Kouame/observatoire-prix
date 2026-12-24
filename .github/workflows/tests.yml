@@ -11,7 +11,7 @@ jobs:
         ports: ["5433:5432"]
         options: --health-cmd "pg_isready -U obs" --health-interval 3s --health-retries 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
         with: {python-version: "3.13", cache: pip}
       - run: pip install -r requirements.txt
